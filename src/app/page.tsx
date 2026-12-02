@@ -6,4 +6,5 @@ export const dynamic = "force-dynamic";
 export default async function Entry() {
   const session = await readSession();
   redirect(session ? "/dashboard" : "/login");
+
 }
