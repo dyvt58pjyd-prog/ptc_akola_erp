@@ -1,0 +1,59 @@
+{
+  "name": "ptc-akola-erp-desktop",
+  "productName": "PTC Akola ERP",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PTC Akola ERP desktop client for Windows and macOS",
+  "main": "main.cjs",
+  "author": "Anurag Bawaskar",
+  "scripts": {
+    "start": "electron .",
+    "dist:mac": "electron-builder --mac dmg",
+    "dist:win": "electron-builder --win nsis",
+    "dist:all": "electron-builder --mac dmg --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "in.gov.mahapolice.ptcakola.erp",
+    "productName": "PTC Akola ERP",
+    "asar": true,
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "setup.html",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "mac": {
+      "category": "public.app-category.business",
+      "target": [
+        "dmg"
+      ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "PTC-Akola-ERP-Setup-${version}.${ext}"
+    },
+    "dmg": {
+      "artifactName": "PTC-Akola-ERP-${version}-${arch}.${ext}"
+    }
+  }
+}

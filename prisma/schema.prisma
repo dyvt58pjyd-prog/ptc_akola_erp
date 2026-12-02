@@ -1,0 +1,815 @@
+// PTC Akola ERP — fresh schema, independent of any earlier project.
+// Postgres (Neon) in every environment: the database URL comes from
+// `neon deploy`, which writes DATABASE_URL into .env.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --------------------------------------------------------------------- licence
+
+// The installation's licence. One row only (id "current"). `key` is the signed
+// PTC-LIC1 key; expiry is read from the signed payload, not from these columns,
+// which only mirror it for the register and for support.
+model License {
+  id              String    @id
+  // Minted once and kept with the installation. Deriving it from the machine's
+  // network cards made a paid licence fail after any network change.
+  installationId  String?
+  key             String?
+  issuedTo        String?
+  plan            String?
+  issuedAt        DateTime?
+  expiresAt       DateTime?
+  activatedAt     DateTime?
+  activatedByName String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("License")
+}
+
+// ---------------------------------------------------------- developer console
+
+// Application-wide settings edited in the developer console. Values are strings;
+// src/lib/settings.ts holds the defaults and the typed accessors.
+model Setting {
+  key           String   @id
+  value         String
+  updatedByName String?
+  updatedAt     DateTime @updatedAt
+
+  @@map("Setting")
+}
+
+// Every licence key issued from the developer console, so the vendor keeps a
+// register of what was sold, to whom, for which installation and until when.
+model IssuedLicense {
+  id             String    @id @default(cuid())
+  key            String    @unique
+  issuedTo       String
+  plan           String
+  installationId String
+  days           Int
+  note           String?
+  issuedByName   String?
+  issuedAt       DateTime  @default(now())
+  expiresAt      DateTime
+  activatedAt    DateTime?
+
+  @@index([issuedAt])
+  @@index([issuedTo])
+  @@map("IssuedLicense")
+}
+
+// ---------------------------------------------------------------- access control
+
+model User {
+  id           String    @id @default(cuid())
+  username     String    @unique
+  passwordHash String
+  fullName     String
+  email        String?
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  // Login hardening: consecutive failures, and the lock that follows.
+    failedLoginCount   Int       @default(0)
+  lockedUntil        DateTime?
+  lastFailedLoginAt  DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  roles            UserRole[]
+  batchAssignments BatchTrainer[]
+  markedRecords    AttendanceRecord[]   @relation("MarkedBy")
+  decidedLeaves    LeaveApplication[]   @relation("DecidedBy")
+  issuedGatePasses GatePass[]           @relation("GatePassIssuer")
+  traineeRecord    Trainee?
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String?
+  scope       String   @default("DEPARTMENT")
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model Permission {
+  id     String @id @default(cuid())
+  key    String @unique
+  module String
+  action String
+  label  String
+
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model UserRole {
+  id           String  @id @default(cuid())
+  userId       String
+  roleId       String
+  scope        String  @default("DEPARTMENT")
+  departmentId String?
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         Role    @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, roleId])
+  @@index([userId])
+}
+
+model Department {
+  id       String  @id @default(cuid())
+  code     String  @unique
+  name     String
+  nameMr   String?
+  isActive Boolean @default(true)
+
+  staff     Staff[]
+  userRoles UserRole[]
+}
+
+// One row per sign-in attempt, for the audit trail and for network throttling.
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  username  String
+  ip        String
+  userAgent String?
+  outcome   String
+  createdAt DateTime @default(now())
+
+  @@index([username, createdAt])
+  @@index([ip, createdAt])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorName  String?
+  capability String?
+  action     String
+  entityType String
+  entityId   String?
+  summary    String?
+  reason     String?
+  beforeJson String?
+  afterJson  String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@index([actorId])
+}
+
+// ------------------------------------------------------------------- training core
+
+model Course {
+  id     String  @id @default(cuid())
+  code   String  @unique
+  name   String
+  weeks  Int     @default(24)
+  active Boolean @default(true)
+
+  subjects Subject[]
+  batches  Batch[]
+}
+
+model Subject {
+  id       String  @id @default(cuid())
+  code     String  @unique
+  name     String
+  kind     String  @default("THEORY") // THEORY | PRACTICAL | PT | DRILL | WEAPON | LAW | FIELD
+  courseId String?
+  course   Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  assessments Assessment[]
+}
+
+model Batch {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  // The number the centre calls the batch by (70, 71…). It is the first half of
+  // every recruit's sign-in name: batch 70, chest 1 signs in as `70-1`.
+  number    String?
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  capacity  Int      @default(120)
+  status    String   @default("ACTIVE") // PLANNED | ACTIVE | COMPLETED | ARCHIVED
+  createdAt DateTime @default(now())
+
+  courseId String?
+  course   Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  squads      Squad[]
+  trainees    Trainee[]
+  trainers      BatchTrainer[]
+  assessments   Assessment[]
+  announcements Announcement[]
+  enrollments   Enrollment[]
+}
+
+model Squad {
+  id      String @id @default(cuid())
+  name    String
+  batchId String
+  batch   Batch  @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  trainees Trainee[]
+
+  @@unique([batchId, name])
+}
+
+model BatchTrainer {
+  id      String @id @default(cuid())
+  batchId String
+  userId  String
+  batch   Batch  @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, userId])
+}
+
+model Trainee {
+  id          String    @id @default(cuid())
+  admissionNo String    @unique
+  chestNo     String
+  fullName    String
+  dateOfBirth DateTime?
+  gender      String?
+  bloodGroup  String?
+  mobile      String?
+  district    String?
+  unit        String?
+  education   String?
+  joiningDate DateTime
+  status      String    @default("IN_TRAINING") // IN_TRAINING | COMPLETED | RETURNED | ARCHIVED
+  photoUrl    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // A trainee's own sign-in. The account is created by the office and holds only
+  // self-service capabilities; the link is what scopes every /my page to this record.
+  userId String? @unique
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  batchId String?
+  batch   Batch?  @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  squadId String?
+  squad   Squad?  @relation(fields: [squadId], references: [id], onDelete: SetNull)
+
+  attendance    AttendanceRecord[]
+  leaves        LeaveApplication[]
+  gatePasses    GatePass[]
+  allocations   HostelAllocation[]
+  marks         Mark[]
+  medicalRecords MedicalRecord[]
+  cases         DisciplinaryCase[]
+  fitnessRecords FitnessRecord[]
+  smsMessages   SmsMessage[]
+
+  @@unique([chestNo, batchId])
+  @@index([status])
+}
+
+model Staff {
+  id           String    @id @default(cuid())
+  employeeCode String    @unique
+  fullName     String
+  designation  String
+  rank         String?
+  mobile       String?
+  email        String?
+  joiningDate  DateTime?
+  status       String    @default("ACTIVE") // ACTIVE | ON_LEAVE | TRANSFERRED | RETIRED
+  photoUrl     String?
+  // Sign-in created through the staff registration link and approved by the
+  // administrative officer. Staff without an account keep this null.
+  userId       String?   @unique
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  leaves LeaveApplication[]
+  cases  DisciplinaryCase[]
+
+  @@index([status])
+}
+
+// ---------------------------------------------------------- staff registration
+
+// A one-time link the administrative officer gives to a new staff member. The
+// officer may pin the designation and department on the link.
+model StaffInvite {
+  id            String    @id @default(cuid())
+  token         String    @unique
+  designation   String?
+  departmentId  String?
+  note          String?
+  createdById   String?
+  createdByName String
+  expiresAt     DateTime
+  usedAt        DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([usedAt])
+}
+
+// Self-registration submitted through an invite. The sign-in is created at once
+// but stays disabled until the administrative officer approves the record.
+model StaffRegistration {
+  id            String    @id @default(cuid())
+  reference     String    @unique
+  inviteId      String?
+  userId        String    @unique
+  fullName      String
+  mobile        String    @unique
+  email         String?
+  designation   String
+  departmentId  String?
+  joiningDate   DateTime?
+  photoUrl      String
+  status        String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  decidedByName String?
+  decidedAt     DateTime?
+  decisionNote  String?
+  roleCode      String?
+  employeeCode  String?
+  staffId       String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status])
+}
+
+// --------------------------------------------------------------------- attendance
+
+model AttendanceRecord {
+  id        String   @id @default(cuid())
+  traineeId String
+  date      DateTime
+  session   String   // MORNING | AFTERNOON
+  status    String   // PRESENT | ABSENT | LEAVE | OD | LATE
+  note      String?
+  markedBy  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  trainee Trainee @relation(fields: [traineeId], references: [id], onDelete: Cascade)
+  marker  User?   @relation("MarkedBy", fields: [markedBy], references: [id], onDelete: SetNull)
+
+  @@unique([traineeId, date, session])
+  @@index([date])
+}
+
+// -------------------------------------------------------------------------- leave
+
+model LeaveApplication {
+  id            String    @id @default(cuid())
+  applicantType String    // TRAINEE | STAFF
+  leaveType     String    // CASUAL | MEDICAL | SPECIAL | OUTPASS
+  fromDate      DateTime
+  toDate        DateTime
+  days          Int
+  reason        String
+  status        String    @default("PENDING") // PENDING | APPROVED | REJECTED | CANCELLED
+  decidedByName String?
+  decidedAt     DateTime?
+  decisionNote  String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  traineeId String?
+  trainee   Trainee? @relation(fields: [traineeId], references: [id], onDelete: Cascade)
+  staffId   String?
+  staff     Staff?   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  decidedBy String?
+  decider   User?    @relation("DecidedBy", fields: [decidedBy], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([applicantType])
+}
+
+// ---------------------------------------------------------------------- gate pass
+
+// A gate pass is issued independently of leave: the recruit applies for leave in
+// the portal, while the Principal or Vice Principal issue the gate pass for the
+// actual movement out of the centre. Expiry is derived from `toAt`, so a pass
+// becomes EXPIRED by itself and stays in the register as a record.
+model GatePass {
+  id            String    @id @default(cuid())
+  passNo        String    @unique
+  traineeId     String
+  purpose       String
+  destination   String
+  fromAt        DateTime
+  toAt          DateTime
+  status        String    @default("ISSUED") // ISSUED | REVOKED
+  remarks       String?
+  issuedById    String?
+  issuedByName  String
+  issuedAt      DateTime  @default(now())
+  revokedAt     DateTime?
+  revokedByName String?
+  revokedReason String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  trainee  Trainee @relation(fields: [traineeId], references: [id], onDelete: Cascade)
+  issuedBy User?   @relation("GatePassIssuer", fields: [issuedById], references: [id], onDelete: SetNull)
+
+  @@index([traineeId])
+  @@index([status])
+  @@index([toAt])
+}
+
+// ------------------------------------------------------------------------- hostel
+
+model HostelBlock {
+  id         String   @id @default(cuid())
+  name       String   @unique
+  wardenName String?
+  floors     Int      @default(1)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  rooms HostelRoom[]
+}
+
+model HostelRoom {
+  id         String @id @default(cuid())
+  roomNumber String
+  capacity   Int    @default(4)
+  blockId    String
+  block      HostelBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+
+  beds Bed[]
+
+  @@unique([blockId, roomNumber])
+}
+
+model Bed {
+  id         String @id @default(cuid())
+  bedNumber  Int
+  roomId     String
+  room       HostelRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  allocations HostelAllocation[]
+
+  @@unique([roomId, bedNumber])
+}
+
+model HostelAllocation {
+  id          String    @id @default(cuid())
+  bedId       String
+  traineeId   String
+  allocatedAt DateTime  @default(now())
+  vacatedAt   DateTime?
+  bed         Bed       @relation(fields: [bedId], references: [id], onDelete: Cascade)
+  trainee     Trainee   @relation(fields: [traineeId], references: [id], onDelete: Cascade)
+
+  @@index([traineeId])
+  @@index([vacatedAt])
+}
+
+// ------------------------------------------------------------------------- stores
+
+model Item {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  category  String   @default("GENERAL")
+  unit      String   @default("NOS")
+  minQty    Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  entries StockEntry[]
+}
+
+model StockEntry {
+  id           String   @id @default(cuid())
+  itemId       String
+  type         String   // IN | OUT | ADJUST
+  quantity     Int
+  reference    String?
+  issuedToType String?  // TRAINEE | STAFF | DEPARTMENT
+  issuedToName String?
+  note         String?
+  createdBy    String?
+  createdAt    DateTime @default(now())
+
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId])
+  @@index([createdAt])
+}
+
+// ------------------------------------------------------------------ examinations
+
+model Assessment {
+  id        String   @id @default(cuid())
+  title     String
+  kind      String   @default("THEORY") // THEORY | PRACTICAL | PT | DRILL | WEAPON
+  date      DateTime
+  maxMarks  Int      @default(100)
+  passMarks Int      @default(40)
+  batchId   String
+  subjectId String?
+  createdAt DateTime @default(now())
+
+  batch   Batch   @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  subject Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  marks   Mark[]
+
+  @@unique([title, batchId])
+  @@index([batchId])
+}
+
+model Mark {
+  id           String   @id @default(cuid())
+  assessmentId String
+  traineeId    String
+  marks        Float?
+  absent       Boolean  @default(false)
+  enteredBy    String?
+  updatedAt    DateTime @updatedAt
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  trainee    Trainee    @relation(fields: [traineeId], references: [id], onDelete: Cascade)
+
+  @@unique([assessmentId, traineeId])
+  @@index([traineeId])
+}
+
+// --------------------------------------------------------------------- welfare
+
+model MedicalRecord {
+  id         String   @id @default(cuid())
+  traineeId  String
+  examinedAt DateTime
+  category   String   @default("EXAMINATION") // EXAMINATION | INCIDENT | REFERRAL | FITNESS
+  fitness    String   @default("FIT") // FIT | UNFIT | UNDER_TREATMENT
+  notes      String?
+  officerName String?
+  createdAt  DateTime @default(now())
+
+  trainee Trainee @relation(fields: [traineeId], references: [id], onDelete: Cascade)
+
+  @@index([traineeId])
+  @@index([examinedAt])
+}
+
+model DisciplinaryCase {
+  id           String    @id @default(cuid())
+  caseNo       String    @unique
+  traineeId    String?
+  staffId      String?
+  category     String    @default("CONDUCT")
+  description  String
+  status       String    @default("OPEN") // OPEN | ENQUIRY | CLOSED
+  outcome      String?
+  openedByName String?
+  openedAt     DateTime  @default(now())
+  closedAt     DateTime?
+
+  trainee Trainee? @relation(fields: [traineeId], references: [id], onDelete: SetNull)
+  staff   Staff?   @relation(fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+}
+
+model FitnessRecord {
+  id            String   @id @default(cuid())
+  traineeId     String
+  recordedAt    DateTime
+  heightCm      Float?
+  weightKg      Float?
+  runSeconds    Int?
+  pushUps       Int?
+  sitUps        Int?
+  verdict       String   @default("PASS") // PASS | FAIL
+  notes         String?
+  recordedByName String?
+  createdAt     DateTime @default(now())
+
+  trainee Trainee @relation(fields: [traineeId], references: [id], onDelete: Cascade)
+
+  @@index([traineeId])
+}
+
+// ------------------------------------------------------------- office registers
+
+model RegisterEntry {
+  id        String   @id @default(cuid())
+  direction String   // INWARD | OUTWARD
+  number    String   @unique
+  entryDate DateTime
+  party     String
+  subject   String
+  fileRef   String?
+  remarks   String?
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@index([direction])
+  @@index([entryDate])
+}
+
+// ---------------------------------------------------------------------- finance
+
+model BudgetHead {
+  id             String  @id @default(cuid())
+  code           String  @unique
+  name           String
+  allocatedPaise Int     @default(0)
+  active         Boolean @default(true)
+
+  expenses Expense[]
+}
+
+model Expense {
+  id             String    @id @default(cuid())
+  headId         String
+  expenseDate    DateTime
+  amountPaise    Int
+  vendor         String
+  description    String
+  status         String    @default("PENDING") // PENDING | APPROVED | PAID | REJECTED
+  approvedByName String?
+  approvedAt     DateTime?
+  createdBy      String?
+  createdAt      DateTime  @default(now())
+
+  head BudgetHead @relation(fields: [headId], references: [id], onDelete: Restrict)
+
+  @@index([headId])
+  @@index([status])
+}
+
+// --------------------------------------------------------------------- vehicles
+
+model Vehicle {
+  id              String    @id @default(cuid())
+  registration    String    @unique
+  kind            String    @default("JEEP")
+  model           String?
+  driverName      String?
+  driverLicence   String?
+  insuranceExpiry DateTime?
+  fitnessExpiry   DateTime?
+  odometer        Int       @default(0)
+  status          String    @default("ACTIVE") // ACTIVE | MAINTENANCE | RETIRED
+  createdAt       DateTime  @default(now())
+
+  fuelLogs FuelLog[]
+}
+
+model FuelLog {
+  id          String   @id @default(cuid())
+  vehicleId   String
+  filledAt    DateTime
+  litres      Float
+  amountPaise Int
+  odometer    Int
+  createdAt   DateTime @default(now())
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId])
+}
+
+// ------------------------------------------------------------------------- mess
+
+model MessMenu {
+  id        String   @id @default(cuid())
+  menuDate  DateTime
+  meal      String   // BREAKFAST | LUNCH | DINNER
+  items     String
+  headcount Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([menuDate, meal])
+  @@index([menuDate])
+}
+
+// ----------------------------------------------------------------------- notices
+
+model Announcement {
+  id          String    @id @default(cuid())
+  title       String
+  body        String
+  audience    String    @default("ALL") // ALL | TRAINEE | STAFF | TRAINER | BATCH
+  batchId     String?
+  isPublic    Boolean   @default(false)
+  publishedAt DateTime?
+  expiresAt   DateTime?
+  authorName  String?
+  createdAt   DateTime  @default(now())
+
+  batch Batch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
+  @@index([publishedAt])
+  @@index([batchId])
+}
+
+// ------------------------------------------------------------- sms outbox
+// Every SMS the centre sends, queued or refused, with the provider's own id and
+// error. Nothing here is deleted, so the register of what was sent to whom stays
+// complete even when sent.dm is unreachable.
+
+model SmsMessage {
+  id         String   @id @default(cuid())
+  to         String   // E.164 as handed to sent.dm
+  recipient  String?  // chest number and name, or a free-text label
+  traineeId  String?
+  category   String   @default("MANUAL") // MANUAL | BATCH | LEAVE | OUTPASS
+  body       String
+  status     String   @default("QUEUED") // QUEUED | FAILED (provider term, as returned)
+  providerId String?
+  error      String?
+  sentById   String?
+  sentByName String?
+  createdAt  DateTime @default(now())
+
+  trainee Trainee? @relation(fields: [traineeId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([traineeId])
+}
+
+// ------------------------------------------------------- recruit self-enrolment
+// Public applications. Nothing here is a trainee record: an application becomes
+// one only after an authorised officer approves it (see `approveEnrollment`).
+
+model Enrollment {
+  id          String   @id @default(cuid())
+  reference   String   @unique // PTC/ENR/2026/0001
+  chestNo     String
+  fullName    String
+  dateOfBirth DateTime?
+  gender      String?
+  religion    String?
+  caste       String?
+  category    String?
+  maritalStatus String?
+
+  mobile      String
+  whatsapp    String?
+  district    String?
+  taluka      String?
+  address     String?
+  pincode     String?
+  policeStation String?
+
+  unit              String?
+  education         String?
+  bloodGroup        String?
+  heightCm          Float?
+  weightKg          Float?
+  appointmentCategory String?
+  appointmentType     String?
+  preferredBatchId  String?
+  squadName         String?
+  photoUrl          String?
+
+  // The sign-in generated the moment the form is submitted. The account exists
+  // before admission and is linked to the trainee record when the office admits
+  // the applicant, so the recruit never has to be issued a second login.
+  userId        String?
+  username      String?
+
+  status        String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  decidedByName String?
+  decidedAt     DateTime?
+  decisionNote  String?
+  traineeId     String?
+  createdAt     DateTime  @default(now())
+
+  preferredBatch Batch? @relation(fields: [preferredBatchId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([mobile])
+}

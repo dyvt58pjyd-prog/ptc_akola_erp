@@ -1,0 +1,16 @@
+services:
+  erp:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      DATABASE_URL: "file:/data/ptc.db"
+      # Set SESSION_SECRET in a .env file beside this compose file (32+ random characters).
+      SESSION_SECRET: "${SESSION_SECRET:?Set SESSION_SECRET in .env beside docker-compose.yml}"
+      NODE_ENV: production
+    volumes:
+      - ptc-data:/data
+
+volumes:
+  ptc-data:

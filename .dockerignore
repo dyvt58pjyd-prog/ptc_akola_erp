@@ -1,0 +1,10 @@
+node_modules
+.next
+desktop
+keys
+prisma/*.db
+prisma/*.db-journal
+public/uploads
+.env
+*.log
+.DS_Store

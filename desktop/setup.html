@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;"
+    />
+    <title>PTC Akola ERP — Server address</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px;
+        background: radial-gradient(1200px 600px at 20% -10%, #1b3b63 0%, #0f2440 45%, #0a1a2f 100%);
+        color: #e8eef7;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 520px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+      .mark {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(145deg, #d4a13a, #b8862a);
+        color: #0f2440;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0;
+      }
+      .sub {
+        font-size: 13px;
+        opacity: 0.65;
+        margin: 2px 0 0;
+      }
+      p {
+        font-size: 14px;
+        line-height: 1.55;
+        opacity: 0.85;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        opacity: 0.6;
+        margin-bottom: 6px;
+      }
+      input {
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid #2f4d74;
+        background: #0c2038;
+        color: #fff;
+        font-size: 15px;
+        outline: none;
+      }
+      input:focus {
+        border-color: #d4a13a;
+        box-shadow: 0 0 0 3px rgba(212, 161, 58, 0.15);
+      }
+      .hint {
+        font-size: 12px;
+        opacity: 0.55;
+        margin-top: 8px;
+        line-height: 1.5;
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        margin-top: 18px;
+      }
+      button {
+        padding: 11px 18px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .primary {
+        background: #d4a13a;
+        color: #10233c;
+        flex: 1;
+      }
+      .primary:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .ghost {
+        background: transparent;
+        border-color: #2f4d74;
+        color: #cfe0f5;
+      }
+      .error {
+        display: none;
+        margin-top: 10px;
+        padding: 9px 12px;
+        border-radius: 8px;
+        background: rgba(220, 70, 70, 0.15);
+        border: 1px solid rgba(220, 70, 70, 0.45);
+        color: #ffc9c9;
+        font-size: 13px;
+      }
+      .error.show {
+        display: block;
+      }
+      .foot {
+        margin-top: 18px;
+        font-size: 12px;
+        opacity: 0.5;
+        line-height: 1.5;
+      }
+      code {
+        color: #f2d58a;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="brand">
+        <div class="mark">PTC</div>
+        <div>
+          <h1>PTC Akola ERP</h1>
+          <p class="sub">Training &amp; Administration</p>
+        </div>
+      </div>
+
+      <p>
+        Enter the address of the centre&rsquo;s ERP server. This app works as a window onto that one
+        server, so every computer, tablet and the web app always see the same live data.
+      </p>
+
+      <label for="serverUrl">Server address</label>
+      <input
+        id="serverUrl"
+        type="url"
+        inputmode="url"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="https://erp.example.in  or  http://192.168.1.10:3001"
+      />
+      <div class="hint">
+        On the centre network this is usually the server computer&rsquo;s address with
+        <code>:3001</code>; over the internet it is the address your office publishes.
+      </div>
+
+      <div class="error" id="error"></div>
+
+      <div class="row">
+        <button class="primary" id="connect">Connect</button>
+        <button class="ghost" id="quit">Quit</button>
+      </div>
+
+      <div class="foot">
+        All records, photographs and licences stay on the server. The desktop app stores only this
+        server address on this computer.
+      </div>
+    </div>
+
+    <script>
+      const input = document.getElementById("serverUrl");
+      const button = document.getElementById("connect");
+      const error = document.getElementById("error");
+
+      function showError(message) {
+        error.textContent = message;
+        error.classList.add("show");
+      }
+
+      async function connect() {
+        error.classList.remove("show");
+        if (!input.value.trim()) {
+          showError("Enter the server address first.");
+          return;
+        }
+        button.disabled = true;
+        button.textContent = "Connecting…";
+        const result = await window.ptcDesktop.saveServer(input.value);
+        button.disabled = false;
+        button.textContent = "Connect";
+        if (!result || !result.ok) {
+          showError((result && result.error) || "That address is not valid.");
+        }
+      }
+
+      button.addEventListener("click", connect);
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") connect();
+      });
+      document.getElementById("quit").addEventListener("click", () => window.ptcDesktop.quit());
+
+      window.ptcDesktop.currentServer().then((url) => {
+        if (url) input.value = url;
+        input.focus();
+      });
+    </script>
+  </body>
+</html>

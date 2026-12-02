@@ -1,0 +1,211 @@
+{
+  "permissions": [
+    { "key": "trainee.read", "module": "Trainees", "action": "read", "label": "View trainee records" },
+    { "key": "trainee.create", "module": "Trainees", "action": "create", "label": "Admit trainees" },
+    { "key": "trainee.update", "module": "Trainees", "action": "update", "label": "Edit trainee records" },
+    { "key": "trainee.archive", "module": "Trainees", "action": "archive", "label": "Archive or discharge trainees" },
+    { "key": "batch.read", "module": "Training", "action": "read", "label": "View batches, squads and courses" },
+    { "key": "batch.manage", "module": "Training", "action": "manage", "label": "Create and manage batches and squads" },
+    { "key": "exam.read", "module": "Examinations", "action": "read", "label": "View assessments and results" },
+    { "key": "exam.manage", "module": "Examinations", "action": "manage", "label": "Create assessments" },
+    { "key": "exam.marks", "module": "Examinations", "action": "marks", "label": "Enter and revise marks" },
+    { "key": "fitness.read", "module": "Fitness", "action": "read", "label": "View fitness assessments" },
+    { "key": "fitness.manage", "module": "Fitness", "action": "manage", "label": "Record fitness assessments" },
+    { "key": "staff.read", "module": "Staff", "action": "read", "label": "View staff records" },
+    { "key": "staff.create", "module": "Staff", "action": "create", "label": "Register staff members" },
+    { "key": "staff.update", "module": "Staff", "action": "update", "label": "Edit staff records and status" },
+    { "key": "attendance.read", "module": "Attendance", "action": "read", "label": "View attendance registers" },
+    { "key": "attendance.mark", "module": "Attendance", "action": "mark", "label": "Mark daily attendance" },
+    { "key": "attendance.correct", "module": "Attendance", "action": "correct", "label": "Correct past attendance" },
+    { "key": "leave.read", "module": "Leave", "action": "read", "label": "View leave applications" },
+    { "key": "leave.apply", "module": "Leave", "action": "apply", "label": "Submit leave applications" },
+    { "key": "leave.approve", "module": "Leave", "action": "approve", "label": "Approve or reject leave" },
+    { "key": "outpass.read", "module": "Outpass", "action": "read", "label": "View the gate pass register" },
+    { "key": "outpass.issue", "module": "Outpass", "action": "issue", "label": "Issue and revoke gate passes" },
+    { "key": "hostel.read", "module": "Hostel", "action": "read", "label": "View hostel occupancy" },
+    { "key": "hostel.manage", "module": "Hostel", "action": "manage", "label": "Manage blocks, rooms and beds" },
+    { "key": "hostel.allocate", "module": "Hostel", "action": "allocate", "label": "Allocate and vacate beds" },
+    { "key": "stores.read", "module": "Stores", "action": "read", "label": "View stock and issues" },
+    { "key": "stores.manage", "module": "Stores", "action": "manage", "label": "Manage items and stock movements" },
+    { "key": "stores.issue", "module": "Stores", "action": "issue", "label": "Issue stock to people and departments" },
+    { "key": "medical.read", "module": "Medical", "action": "read", "label": "Read medical records (restricted)" },
+    { "key": "medical.write", "module": "Medical", "action": "write", "label": "Record medical examinations" },
+    { "key": "discipline.read", "module": "Discipline", "action": "read", "label": "Read disciplinary cases (restricted)" },
+    { "key": "discipline.write", "module": "Discipline", "action": "write", "label": "Open and close disciplinary cases" },
+    { "key": "document.read", "module": "Records", "action": "read", "label": "View inward and outward registers" },
+    { "key": "document.manage", "module": "Records", "action": "manage", "label": "Register inward and outward correspondence" },
+    { "key": "finance.read", "module": "Finance", "action": "read", "label": "View budgets and expenditure" },
+    { "key": "finance.manage", "module": "Finance", "action": "manage", "label": "Record expenditure" },
+    { "key": "finance.approve", "module": "Finance", "action": "approve", "label": "Approve and settle expenditure" },
+    { "key": "vehicle.read", "module": "Vehicles", "action": "read", "label": "View the vehicle register" },
+    { "key": "vehicle.manage", "module": "Vehicles", "action": "manage", "label": "Manage vehicles, documents and fuel" },
+    { "key": "mess.read", "module": "Mess", "action": "read", "label": "View the mess menu" },
+    { "key": "mess.manage", "module": "Mess", "action": "manage", "label": "Plan menus and headcounts" },
+    { "key": "notice.read", "module": "Notices", "action": "read", "label": "Read announcements" },
+    { "key": "notice.manage", "module": "Notices", "action": "manage", "label": "Publish announcements" },
+    { "key": "sms.send", "module": "Alerts", "action": "send", "label": "Send SMS alerts" },
+    { "key": "access.user.read", "module": "Access", "action": "read", "label": "View user accounts" },
+    { "key": "access.user.create", "module": "Access", "action": "create", "label": "Create user accounts" },
+    { "key": "access.user.update", "module": "Access", "action": "update", "label": "Assign roles and deactivate accounts" },
+    { "key": "access.role.read", "module": "Access", "action": "read", "label": "View roles and permission grants" },
+    { "key": "access.role.manage", "module": "Access", "action": "manage", "label": "Grant and revoke capabilities" },
+    { "key": "self.read", "module": "My record", "action": "read", "label": "View own trainee record" },
+    { "key": "self.attendance.read", "module": "My record", "action": "read", "label": "View own attendance" },
+    { "key": "self.result.read", "module": "My record", "action": "read", "label": "View own examination results" },
+    { "key": "self.leave.apply", "module": "My record", "action": "apply", "label": "Apply for leave and outpass" },
+    { "key": "audit.read", "module": "Audit", "action": "read", "label": "Read the audit trail" },
+    { "key": "report.export", "module": "Reports", "action": "export", "label": "Export and print registers" },
+    { "key": "developer.console", "module": "Developer", "action": "read", "label": "Open the developer console" },
+    { "key": "developer.license", "module": "Developer", "action": "issue", "label": "Issue licence keys from the console" },
+    { "key": "developer.settings", "module": "Developer", "action": "manage", "label": "Manage application settings" }
+  ],
+  "roles": [
+    {
+      "code": "SUPER_ADMIN",
+      "name": "Super Administrator",
+      "description": "Complete control of the ERP, including configuration and audit.",
+      "scope": "GLOBAL",
+      "permissions": ["*"]
+    },
+    {
+      "code": "DEVELOPER",
+      "name": "Developer",
+      "description": "Software vendor seat: the developer console, licence issuing and application settings only. Not a police appointment — it holds no institution register, approval or gate-pass capability, and is separate from the Principal/SP chain of command.",
+      "scope": "GLOBAL",
+      "permissions": ["developer.console", "developer.license", "developer.settings"]
+    },
+    {
+      "code": "PRINCIPAL",
+      "name": "Principal",
+      "description": "Command and approvals: sees every register, sanctions cadet leave and gate passes, expenditure and disciplinary action. Routine data entry belongs to the sections below.",
+      "scope": "INSTITUTION",
+      "permissions": [
+        "trainee.read", "trainee.create", "trainee.update", "trainee.archive",
+        "batch.read", "batch.manage", "exam.read", "exam.manage", "exam.marks",
+        "fitness.read", "staff.read", "staff.create", "staff.update",
+        "attendance.read", "attendance.correct", "leave.read", "leave.approve",
+        "outpass.read", "outpass.issue",
+        "hostel.read", "stores.read", "medical.read",
+        "discipline.read", "discipline.write", "document.read",
+        "finance.read", "finance.approve", "vehicle.read", "mess.read",
+        "notice.read", "notice.manage", "sms.send", "access.user.read", "audit.read", "report.export"
+      ]
+    },
+    {
+      "code": "VICE_PRINCIPAL",
+      "name": "Vice Principal",
+      "description": "Deputy to the Principal: opens and reviews any cadet profile, oversees training and discipline, sanctions cadet leave and issues gate passes. Financial sanction stays with the Principal.",
+      "scope": "INSTITUTION",
+      "permissions": [
+        "trainee.read", "trainee.create", "trainee.update", "trainee.archive",
+        "batch.read", "batch.manage", "exam.read", "exam.manage", "exam.marks",
+        "fitness.read", "staff.read", "staff.update",
+        "attendance.read", "attendance.correct", "leave.read", "leave.approve",
+        "outpass.read", "outpass.issue",
+        "hostel.read", "stores.read", "medical.read",
+        "discipline.read", "discipline.write", "document.read",
+        "finance.read", "vehicle.read", "mess.read",
+        "notice.read", "notice.manage", "sms.send", "audit.read", "report.export"
+      ]
+    },
+    {
+      "code": "ADMIN_OFFICER",
+      "name": "Administrative Officer",
+      "description": "Establishment head: admissions and enrolments, staff, batches, dak, expenditure entry and notices. Prepares vouchers; the Principal sanctions them.",
+      "scope": "INSTITUTION",
+      "permissions": [
+        "trainee.read", "trainee.create", "trainee.update", "trainee.archive",
+        "batch.read", "batch.manage", "exam.read", "exam.manage",
+        "fitness.read", "staff.read", "staff.create", "staff.update",
+        "attendance.read", "attendance.mark", "attendance.correct",
+        "leave.read", "leave.apply", "leave.approve", "hostel.read", "stores.read",
+        "document.read", "document.manage", "finance.read", "finance.manage",
+        "vehicle.read", "vehicle.manage", "mess.read", "notice.read", "notice.manage", "sms.send",
+        "access.user.read", "access.user.create", "access.user.update", "report.export"
+      ]
+    },
+    {
+      "code": "TRAINER",
+      "name": "Instructor",
+      "description": "Academic work for assigned batches only: attendance, marks, fitness tests and leave recommendations.",
+      "scope": "BATCH",
+      "permissions": [
+        "trainee.read", "batch.read", "attendance.read", "attendance.mark",
+        "leave.read", "leave.apply", "exam.read", "exam.marks",
+        "fitness.read", "fitness.manage", "notice.read"
+      ]
+    },
+    {
+      "code": "HOSTEL_WARDEN",
+      "name": "Hostel Warden",
+      "description": "Accommodation and mess: blocks, rooms, bed allocation, night attendance, mess menus and hostel leave.",
+      "scope": "DEPARTMENT",
+      "permissions": [
+        "trainee.read", "attendance.read", "hostel.read", "hostel.manage", "hostel.allocate",
+        "leave.read", "leave.approve", "mess.read", "mess.manage", "notice.read", "sms.send", "report.export"
+      ]
+    },
+    {
+      "code": "QUARTERMASTER",
+      "name": "Quartermaster",
+      "description": "Stores and fleet: stock, issues to trainees and departments, vehicle documents and fuel.",
+      "scope": "DEPARTMENT",
+      "permissions": [
+        "trainee.read", "stores.read", "stores.manage", "stores.issue",
+        "vehicle.read", "vehicle.manage", "mess.read", "notice.read", "report.export"
+      ]
+    },
+    {
+      "code": "MEDICAL_OFFICER",
+      "name": "Medical Officer",
+      "description": "Medical section: examinations, fitness status and medical leave. Clinical records are visible only here and to the Principal.",
+      "scope": "INSTITUTION",
+      "permissions": [
+        "trainee.read", "leave.read", "leave.approve",
+        "medical.read", "medical.write", "fitness.read", "notice.read"
+      ]
+    },
+    {
+      "code": "CLERK",
+      "name": "Office Clerk",
+      "description": "Record room: inward and outward dak, registers, lists and returns. No approvals.",
+      "scope": "DEPARTMENT",
+      "permissions": [
+        "trainee.read", "staff.read", "attendance.read", "leave.read",
+        "document.read", "document.manage", "notice.read", "report.export"
+      ]
+    },
+    {
+      "code": "TRAINEE",
+      "name": "Trainee",
+      "description": "Self-service account for a recruit: sees only their own record, attendance, results and leave, and applies for leave or a gate outpass. No register, approval or search across other trainees.",
+      "scope": "SELF",
+      "permissions": ["self.read", "self.attendance.read", "self.result.read", "self.leave.apply"]
+    },
+    {
+      "code": "AUDITOR",
+      "name": "Auditor (read-only)",
+      "description": "Reads and exports the administrative record. Clinical notes are excluded from audit access.",
+      "scope": "INSTITUTION",
+      "permissions": [
+        "trainee.read", "batch.read", "exam.read", "fitness.read", "staff.read",
+        "attendance.read", "leave.read", "hostel.read", "stores.read",
+        "discipline.read", "document.read", "finance.read",
+        "vehicle.read", "mess.read", "notice.read", "outpass.read", "access.user.read",
+        "access.role.read", "audit.read", "report.export"
+      ]
+    }
+  ],
+  "departments": [
+    { "code": "ADMIN", "name": "Administration", "nameMr": "प्रशासन" },
+    { "code": "ACADEMIC", "name": "Academic Section", "nameMr": "शैक्षणिक विभाग" },
+    { "code": "DRILL", "name": "Drill & Parade", "nameMr": "ड्रिल व परेड" },
+    { "code": "PT", "name": "Physical Training", "nameMr": "शारीरिक प्रशिक्षण" },
+    { "code": "LAW", "name": "Police Law & Procedure", "nameMr": "पोलीस कायदा" },
+    { "code": "WEAPON", "name": "Weapon Training", "nameMr": "शस्त्र प्रशिक्षण" },
+    { "code": "HOSTEL", "name": "Hostel & Mess", "nameMr": "वसतिगृह व मेस" },
+    { "code": "STORES", "name": "Stores", "nameMr": "भांडार विभाग" },
+    { "code": "MEDICAL", "name": "Medical Section", "nameMr": "वैद्यकीय विभाग" },
+    { "code": "TRANSPORT", "name": "Transport", "nameMr": "वाहतूक विभाग" }
+  ]
+}

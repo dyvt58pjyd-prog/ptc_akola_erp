@@ -1,0 +1,58 @@
+import { cookies, headers } from "next/headers";
+import { jwtVerify, SignJWT } from "jose";
+
+const COOKIE = "ptc_erp_session";
+const EIGHT_HOURS = 8 * 60 * 60 * 1000;
+
+export function sessionKey(): Uint8Array {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret || secret.length < 24) {
+    throw new Error("SESSION_SECRET is missing or too short (minimum 24 characters).");
+  }
+  return new TextEncoder().encode(secret);
+}
+
+export type SessionPayload = {
+  userId: string;
+  username: string;
+};
+
+export async function createSession(payload: SessionPayload): Promise<void> {
+  const token = await new SignJWT(payload)
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("8h")
+    .sign(sessionKey());
+
+  // Follow the request's scheme: HTTPS (public site) gets a Secure cookie, while a
+  // plain-HTTP centre LAN address still works in a production build.
+  const forwarded = (await headers()).get("x-forwarded-proto");
+  const secure = forwarded ? forwarded.split(",")[0].trim() === "https" : false;
+
+  const store = await cookies();
+  store.set(COOKIE, token, {
+    httpOnly: true,
+    secure,
+    sameSite: "lax",
+    path: "/",
+    expires: new Date(Date.now() + EIGHT_HOURS),
+  });
+}
+
+export async function readSession(): Promise<SessionPayload | null> {
+  const store = await cookies();
+  const token = store.get(COOKIE)?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, sessionKey(), { algorithms: ["HS256"] });
+    if (typeof payload.userId !== "string" || typeof payload.username !== "string") return null;
+    return { userId: payload.userId, username: payload.username };
+  } catch {
+    return null;
+  }
+}
+
+export async function destroySession(): Promise<void> {
+  const store = await cookies();
+  store.delete(COOKIE);
+}

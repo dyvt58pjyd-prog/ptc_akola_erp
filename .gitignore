@@ -1,0 +1,25 @@
+node_modules
+.next
+.env
+.env.local
+.env.production
+*.log
+desktop/node_modules
+desktop/release
+prisma/*.db
+prisma/*.db-journal
+next-env.d.ts
+.DS_Store
+public/uploads
+public/ptc-emblem.webp
+public/uploads/enrollments
+
+# Vendor licence signing key — never commit or ship this.
+keys/license-private.pem
+.neon
+
+# Desktop app build artifacts
+desktop/desktop
+desktop/.env
+Thumbs.db
+ehthumbs.db
