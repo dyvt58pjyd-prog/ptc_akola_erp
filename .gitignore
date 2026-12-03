@@ -26,3 +26,5 @@ ehthumbs.db
 package-lock.json
 erp/package-lock.json
 erp/desktop/package-lock.json
+.vercel
+.env*
