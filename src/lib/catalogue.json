@@ -138,30 +138,29 @@
     {
       "code": "HOSTEL_WARDEN",
       "name": "Hostel Warden",
-      "description": "Accommodation and mess: blocks, rooms, bed allocation, night attendance, mess menus and hostel leave.",
+      "description": "Accommodation and mess: blocks, rooms, bed allocation, occupancy and the mess headcount. Cadet leave and staff leave are sanctioned in the command registers, so this seat holds neither.",
       "scope": "DEPARTMENT",
       "permissions": [
-        "trainee.read", "attendance.read", "hostel.read", "hostel.manage", "hostel.allocate",
-        "leave.read", "leave.approve", "mess.read", "mess.manage", "notice.read", "sms.send", "report.export"
+        "hostel.read", "hostel.manage", "hostel.allocate",
+        "mess.read", "notice.read", "report.export"
       ]
     },
     {
       "code": "QUARTERMASTER",
       "name": "Quartermaster",
-      "description": "Stores and fleet: stock, issues to trainees and departments, vehicle documents and fuel.",
+      "description": "Stores and fleet: stock, issues to trainees and departments, vehicle documents and fuel. The store does not hold the cadet register.",
       "scope": "DEPARTMENT",
       "permissions": [
-        "trainee.read", "stores.read", "stores.manage", "stores.issue",
+        "stores.read", "stores.manage", "stores.issue",
         "vehicle.read", "vehicle.manage", "mess.read", "notice.read", "report.export"
       ]
     },
     {
       "code": "MEDICAL_OFFICER",
       "name": "Medical Officer",
-      "description": "Medical section: examinations, fitness status and medical leave. Clinical records are visible only here and to the Principal.",
+      "description": "Medical section: examinations and fitness status. Sick leave is applied for in the registers and sanctioned by the command authority, so this seat holds no leave powers.",
       "scope": "INSTITUTION",
       "permissions": [
-        "trainee.read", "leave.read", "leave.approve",
         "medical.read", "medical.write", "fitness.read", "notice.read"
       ]
     },
