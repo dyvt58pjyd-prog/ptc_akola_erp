@@ -32,7 +32,7 @@ export default async function LoginPage() {
             style={{ width: 112, height: 112, overflow: "hidden", background: "#fff" }}
           >
             <img
-              src="/ptc-emblem.webp"
+              src="/emblem.svg"
               alt="Maharashtra Police Training Directorate emblem"
               width={112}
               height={112}

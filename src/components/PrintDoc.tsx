@@ -14,7 +14,7 @@ export function PrintLetterhead({
       <div className="print-rule" />
       <div className="print-emblem" style={{ width: 72, height: 72, overflow: "hidden", margin: "0 auto 0.5rem" }}>
         <img
-          src="/ptc-emblem.webp"
+          src="/emblem.svg"
           alt="PTC Akola emblem"
           width={72}
           height={72}

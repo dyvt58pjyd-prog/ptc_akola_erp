@@ -63,7 +63,7 @@ export default async function LicensePage() {
         <div className="license-brand">
           <div className="brand-mark" style={{ width: 42, height: 42, overflow: "hidden" }}>
             <img
-              src="/ptc-emblem.webp"
+              src="/emblem.svg"
               alt=""
               width={42}
               height={42}
