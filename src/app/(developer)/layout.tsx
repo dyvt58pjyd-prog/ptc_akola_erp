@@ -61,7 +61,7 @@ export default async function DeveloperLayout({ children }: { children: React.Re
         <div className="brand">
           <div className="brand-mark" style={{ width: 42, height: 42, overflow: "hidden" }}>
             <img
-              src="/emblem.svg"
+              src="/emblem.webp"
               alt=""
               width={42}
               height={42}

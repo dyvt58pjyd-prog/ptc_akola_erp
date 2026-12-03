@@ -180,9 +180,11 @@ export async function signIn(formData: FormData): Promise<SignInResult> {
     summary: `${user.fullName} signed in from ${ip} (${userAgent})`,
   });
 
-  // The vendor's seat lands in its own console; institution accounts go to the ERP.
+  // The vendor's seat lands in its own console; a cadet lands in self-service;
+  // institution accounts go to the administration dashboard.
   const developer = user.roles.some((assignment) => assignment.role.code === "DEVELOPER");
-  return { success: true, redirectTo: developer ? "/developer" : "/dashboard" };
+  const trainee = user.roles.some((assignment) => assignment.role.code === "TRAINEE");
+  return { success: true, redirectTo: developer ? "/developer" : trainee ? "/my" : "/dashboard" };
 }
 
 export async function signOut() {

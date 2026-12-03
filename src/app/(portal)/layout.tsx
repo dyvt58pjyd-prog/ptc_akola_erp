@@ -107,7 +107,7 @@ export default async function PortalLayout({ children }: { children: React.React
         <div className="brand">
           <div className="brand-mark" style={{ width: 42, height: 42, overflow: "hidden" }}>
             <img
-              src="/emblem.svg"
+              src="/emblem.webp"
               alt=""
               width={42}
               height={42}
