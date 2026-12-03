@@ -10,8 +10,9 @@
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "node prisma/seed.js",
+    "db:fresh": "node prisma/fresh.js",
     "license": "node scripts/license.js",
-    "setup": "prisma generate && prisma db push && node prisma/seed.js"
+    "setup": "prisma generate && prisma db push && node prisma/bootstrap.js"
   },
   "dependencies": {
     "@neon/config": "^1.14.14",

@@ -269,35 +269,36 @@ descriptions are deliberately not copied into the audit summary.
 ```bash
 cd erp
 npm install
-npm run setup      # Prisma client, schema, demo data
+npm run setup      # Prisma client, schema, catalogue and the Administrative Officer
 npm run dev        # http://127.0.0.1:3000
 ```
 
-`npm run setup` recreates demo data only when the database is empty of demo records; existing
-rows are never deleted.
+`npm run setup` is idempotent: it creates the permission catalogue, the system roles, the departments
+and the vendor's developer seat, and never touches existing records.
 
-### Demo logins (development only)
+### The only account in a fresh installation
 
-The `prisma/seed.js` script creates these demo accounts when the database is empty. Replace them
-before going live, and rotate `SESSION_SECRET`.
+The centre starts with a single sign-in. Every other seat — Principal, instructors, wardens, store,
+medical, clerical staff and cadets — is created from inside the application once that officer is in.
 
 | Username | Password | Role |
 | --- | --- | --- |
-| `principal` | `Principal@2026` | Principal — command and approvals |
-| `viceprincipal` | `VicePrincipal@2026` | Vice Principal — command and approvals |
-| `admin` | `Admin@2026` | Administrative Officer — admissions, establishment, cash entry |
-| `trainer` | `Trainer@2026` | Instructor — assigned batches only |
-| `warden` | `Warden@2026` | Hostel Warden — accommodation and mess |
-| `store` | `Store@2026` | Quartermaster — stores, equipment, fleet |
-| `medical` | `Medical@2026` | Medical Officer — clinical records, medical leave |
-| `clerk` | `Clerk@2026` | Office Clerk — record room, inward/outward dak |
-| `auditor` | `Auditor@2026` | Auditor — read-only across the administrative record |
+| `admin` | `Admin@PTC` | Administrative Officer — admissions, establishment, access control |
+
+Change that password on the first sign-in (`Access control → Accounts`, or the account's own record).
+If a database already holds data, `npm run db:fresh` clears every operational table (cadets, staff,
+batches, registers, stores, hostel, vehicles, notices, audit trail, accounts), keeps the licence and
+institution settings, and provisions the `admin` seat again.
+
+`npm run db:seed` still loads the full demonstration dataset (nine staff logins, batches, 70-odd
+cadets) for development and training; never run it against a live installation.
 
 ### Trainee sign-ins
 
-Every trainee also gets a sign-in: the username is `<batch number>-<chest number>` (for example `70-1`)
-and the password is the mobile number recorded on the enrolment form, with `Chest@<chest number>` as the
-fallback when no mobile is recorded. The account holds only the `TRAINEE` role at `SELF` scope.
+A trainee account is created when the office admits an enrolment, and can also be created from
+`Access control → Accounts`: the username is `<batch number>-<chest number>` and the password is the
+mobile number on the enrolment form, with `Chest@<chest number>` as the fallback. The account holds
+only the `TRAINEE` role at `SELF` scope.
 
 ## SMS alerts
 
