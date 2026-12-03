@@ -1,8 +1,5 @@
 "use server";
 
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -10,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { guardAction } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { field, isPhone } from "@/lib/form";
+import { storePhoto } from "@/lib/upload";
 import { istToday, parseDate } from "@/lib/format";
 import {
   TRAINEE_ROLE,
@@ -18,30 +16,11 @@ import {
   traineeUsername,
 } from "@/lib/trainee-login";
 
-const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
-const PHOTO_TYPES: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
-
 async function nextReference(): Promise<string> {
   const year = new Date().getFullYear();
   const prefix = `PTC/ENR/${year}/`;
   const count = await prisma.enrollment.count({ where: { reference: { startsWith: prefix } } });
   return `${prefix}${String(count + 1).padStart(4, "0")}`;
-}
-
-async function storePhoto(photo: File): Promise<string | null> {
-  if (!(photo instanceof File) || photo.size === 0) return null;
-  if (photo.size > MAX_PHOTO_BYTES) throw new Error("Photo must be 2 MB or smaller.");
-  const extension = PHOTO_TYPES[photo.type];
-  if (!extension) throw new Error("Photo must be a JPEG, PNG or WebP image.");
-  const directory = path.join(process.cwd(), "public", "uploads", "enrollments");
-  await mkdir(directory, { recursive: true });
-  const name = `${randomUUID()}.${extension}`;
-  await writeFile(path.join(directory, name), Buffer.from(await photo.arrayBuffer()));
-  return `/uploads/enrollments/${name}`;
 }
 
 /* ------------------------------------------------------------ public submission */
@@ -133,7 +112,7 @@ export async function submitEnrollment(formData: FormData) {
 
   let photoUrl: string | null = null;
   try {
-    photoUrl = await storePhoto(formData.get("photo") as File);
+    photoUrl = await storePhoto(formData.get("photo"), "enrollments");
   } catch (photoError) {
     return { error: photoError instanceof Error ? photoError.message : "The photograph could not be stored." };
   }
