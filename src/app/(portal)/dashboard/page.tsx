@@ -358,6 +358,14 @@ export default async function DashboardPage({
               <dt>{phrase(locale, "Session")}</dt>
               <dd>{user.username}</dd>
             </div>
+            <div>
+              <dt>{phrase(locale, "Last sign-in")}</dt>
+              <dd>
+                {user.lastLoginAt
+                  ? `${new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", dateStyle: "short", timeStyle: "short" }).format(user.lastLoginAt)}${user.lastLoginIp ? ` · ${user.lastLoginIp}` : ""}`
+                  : "—"}
+              </dd>
+            </div>
           </div>
 
           {lowStock.length > 0 && can(user, "stores.read") && (

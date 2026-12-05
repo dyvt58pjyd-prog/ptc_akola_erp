@@ -77,6 +77,10 @@ model User {
   email        String?
   isActive     Boolean   @default(true)
   lastLoginAt  DateTime?
+  lastLoginIp  String?
+  // Must change the temporary password issued by an administrator before
+  // using the portal. Set on account creation / password reset.
+  mustChangePassword Boolean @default(false)
   // Login hardening: consecutive failures, and the lock that follows.
     failedLoginCount   Int       @default(0)
   lockedUntil        DateTime?

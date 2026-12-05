@@ -3,6 +3,7 @@
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth";
 import { createSession, destroySession } from "@/lib/session";
 import { audit } from "@/lib/audit";
 import {
@@ -32,6 +33,7 @@ export async function signIn(formData: FormData): Promise<SignInResult> {
   const password = String(formData.get("password") ?? "");
   const challengeToken = String(formData.get("challengeToken") ?? "");
   const challengeAnswer = String(formData.get("challengeAnswer") ?? "");
+  const remember = formData.get("remember") === "on" || formData.get("remember") === "true";
   const { ip, userAgent } = await requestContext();
 
   if (!username || !password) return { error: "Enter your username and password." };
@@ -167,8 +169,11 @@ export async function signIn(formData: FormData): Promise<SignInResult> {
   }
 
   await clearFailures(user.id);
-  await createSession({ userId: user.id, username: user.username });
-  await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+  await createSession({ userId: user.id, username: user.username }, remember);
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { lastLoginAt: new Date(), lastLoginIp: ip },
+  });
   await recordAttempt({ username, ip, userAgent, outcome: "SUCCESS" });
 
   await audit({
@@ -184,10 +189,56 @@ export async function signIn(formData: FormData): Promise<SignInResult> {
   // institution accounts go to the administration dashboard.
   const developer = user.roles.some((assignment) => assignment.role.code === "DEVELOPER");
   const trainee = user.roles.some((assignment) => assignment.role.code === "TRAINEE");
+  // A temporary password issued by an administrator must be replaced before the
+  // account is used anywhere else in the portal.
+  if (user.mustChangePassword) {
+    return { success: true, redirectTo: "/change-password" };
+  }
   return { success: true, redirectTo: developer ? "/developer" : trainee ? "/my" : "/dashboard" };
 }
 
 export async function signOut() {
   await destroySession();
   redirect("/login");
+}
+
+export type ChangePasswordResult = { success: true; redirectTo: string } | { error: string };
+
+export async function changeOwnPassword(formData: FormData): Promise<ChangePasswordResult> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Your session has expired. Sign in again." };
+
+  const currentPassword = String(formData.get("currentPassword") ?? "");
+  const newPassword = String(formData.get("newPassword") ?? "");
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
+
+  if (!currentPassword || !newPassword) return { error: "Enter your current and new passwords." };
+  if (newPassword.length < 10 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+    return { error: "New password must be at least 10 characters and include a letter and a number." };
+  }
+  if (newPassword !== confirmPassword) return { error: "The new passwords do not match." };
+  if (newPassword === currentPassword) return { error: "Choose a password different from the current one." };
+
+  const record = await prisma.user.findUnique({ where: { id: user.id } });
+  if (!record) return { error: "Account not found." };
+  const matches = await bcrypt.compare(currentPassword, record.passwordHash);
+  if (!matches) return { error: "Current password is incorrect." };
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash: await bcrypt.hash(newPassword, 10), mustChangePassword: false },
+  });
+
+  await audit({
+    actorId: user.id,
+    actorName: user.fullName,
+    action: "CHANGE_PASSWORD",
+    entityType: "User",
+    entityId: user.id,
+    summary: `${user.fullName} changed their own password`,
+  });
+
+  const developer = user.roles.some((assignment) => assignment.code === "DEVELOPER");
+  const trainee = user.roles.some((assignment) => assignment.code === "TRAINEE");
+  return { success: true, redirectTo: developer ? "/developer" : trainee ? "/my" : "/dashboard" };
 }

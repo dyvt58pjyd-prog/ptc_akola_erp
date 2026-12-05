@@ -123,6 +123,7 @@ async function seedAdministrativeOfficer() {
       fullName: ADMIN.fullName,
       email: ADMIN.email,
       isActive: true,
+      mustChangePassword: true,
       roles: {
         create: { roleId: role.id, scope: "INSTITUTION", departmentId: department?.id ?? null },
       },

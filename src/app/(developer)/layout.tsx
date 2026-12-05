@@ -23,6 +23,7 @@ const NAV = [
 
 export default async function DeveloperLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
+  if (user.mustChangePassword) redirect("/change-password");
   // The console is the vendor's alone; everyone else goes back to the ERP.
   if (!isDeveloper(user)) redirect("/dashboard");
 

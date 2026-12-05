@@ -60,6 +60,14 @@ generic message and are audited under the attempted name.
 - **Unlock.** An officer with `access.user.update` sees **Unlock** beside any account with failures or a
 lock on `/access`; unlocking clears the counter and lock and is audited. Failed passwords do not reveal
 whether an account exists.
+- **Remember me.** The sign-in screen offers a 30-day session ("Remember me"); otherwise the session
+expires after 8 hours. Either way the cookie is `httpOnly` and `Secure` on HTTPS.
+- **Forced password change.** Accounts created or reset with a temporary password must replace it on
+the next sign-in through `/change-password` before reaching the portal; the Administrative Officer can
+toggle this on account creation and password reset. Every user can also change their own password at
+`/change-password`.
+- **Last sign-in.** The dashboard and the access register show the time and network of the last
+successful sign-in for the signed-in account.
 
 ## Licence and renewal
 

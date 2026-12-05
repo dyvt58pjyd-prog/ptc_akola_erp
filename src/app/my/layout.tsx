@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { requireTrainee } from "@/lib/auth";
 import { signOut } from "@/app/actions/auth";
@@ -15,7 +16,8 @@ export const dynamic = "force-dynamic";
  * a recruit never sees a staff register, an approval queue or a licence screen.
  */
 export default async function TraineeLayout({ children }: { children: React.ReactNode }) {
-  const { trainee } = await requireTrainee();
+  const { user, trainee } = await requireTrainee();
+  if (user.mustChangePassword) redirect("/change-password");
   const locale = await getLocale();
 
   const items: SelfNavItem[] = [

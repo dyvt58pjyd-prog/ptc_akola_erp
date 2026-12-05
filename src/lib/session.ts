@@ -3,6 +3,7 @@ import { jwtVerify, SignJWT } from "jose";
 
 const COOKIE = "ptc_erp_session";
 const EIGHT_HOURS = 8 * 60 * 60 * 1000;
+const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
 export function sessionKey(): Uint8Array {
   const secret = process.env.SESSION_SECRET;
@@ -17,11 +18,12 @@ export type SessionPayload = {
   username: string;
 };
 
-export async function createSession(payload: SessionPayload): Promise<void> {
+export async function createSession(payload: SessionPayload, remember = false): Promise<void> {
+  const ttl = remember ? THIRTY_DAYS : EIGHT_HOURS;
   const token = await new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("8h")
+    .setExpirationTime(remember ? "30d" : "8h")
     .sign(sessionKey());
 
   // Follow the request's scheme: HTTPS (public site) gets a Secure cookie, while a
@@ -35,7 +37,7 @@ export async function createSession(payload: SessionPayload): Promise<void> {
     secure,
     sameSite: "lax",
     path: "/",
-    expires: new Date(Date.now() + EIGHT_HOURS),
+    expires: new Date(Date.now() + ttl),
   });
 }
 

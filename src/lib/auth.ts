@@ -23,6 +23,9 @@ export type CurrentUser = {
   fullName: string;
   email: string | null;
   isActive: boolean;
+  mustChangePassword: boolean;
+  lastLoginAt: Date | null;
+  lastLoginIp: string | null;
   roles: { code: string; name: string; scope: string; departmentId: string | null }[];
   permissions: Set<string>;
   isSuperAdmin: boolean;
@@ -34,6 +37,9 @@ type AuthRow = {
   fullName: string;
   email: string | null;
   isActive: boolean;
+  mustChangePassword: boolean;
+  lastLoginAt: Date | null;
+  lastLoginIp: string | null;
   roleCode: string | null;
   roleName: string | null;
   roleScope: string | null;
@@ -60,7 +66,8 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   // sequential queries, which is seconds of latency on a remote database and is
   // paid by every single page.
   const rows = await prisma.$queryRaw<AuthRow[]>`
-    SELECT u.id, u.username, u."fullName", u.email, u."isActive",
+    SELECT u.id, u.username, u."fullName", u.email, u."isActive", u."mustChangePassword",
+           u."lastLoginAt", u."lastLoginIp",
            r.code AS "roleCode", r.name AS "roleName", ur.scope AS "roleScope", ur."departmentId",
            p.key AS "permissionKey"
     FROM "User" u
@@ -97,6 +104,9 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     fullName: first.fullName,
     email: first.email,
     isActive: first.isActive,
+    mustChangePassword: first.mustChangePassword,
+    lastLoginAt: first.lastLoginAt,
+    lastLoginIp: first.lastLoginIp,
     roles: roleList,
     permissions,
     isSuperAdmin,

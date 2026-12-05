@@ -3,6 +3,7 @@ import { BadgeCheck, Fingerprint, LockKeyhole, ScrollText, ShieldCheck, Users } 
 import Link from "next/link";
 import LoginForm from "@/components/LoginForm";
 import LocaleSwitcher from "@/components/LocaleSwitcher";
+import LoginClock from "@/components/LoginClock";
 import { getCurrentUser, isDeveloper, PERMISSIONS, ROLES } from "@/lib/auth";
 import { getLocale, phrase } from "@/lib/i18n";
 import { getSettings } from "@/lib/settings";
@@ -53,6 +54,7 @@ export default async function LoginPage() {
         <h2>Police Training Centre, Akola</h2>
 
         <p className="login-motto">“सद्रक्षणाय खलनिग्रहणाय”</p>
+        <LoginClock />
         <p className="login-lede">
           {phrase(
             locale,
@@ -108,6 +110,7 @@ export default async function LoginPage() {
             showPasswordLabel={mr ? "पासवर्ड दाखवा" : "Show password"}
             hidePasswordLabel={mr ? "पासवर्ड लपवा" : "Hide password"}
             capsLockLabel={mr ? "Caps Lock चालू आहे." : "Caps Lock is on."}
+            rememberMeLabel={mr ? "३० दिवस लक्षात ठेवा" : "Remember me for 30 days"}
           />
 
           <div className="login-help">

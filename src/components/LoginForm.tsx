@@ -18,6 +18,7 @@ export default function LoginForm({
   showPasswordLabel = "Show password",
   hidePasswordLabel = "Hide password",
   capsLockLabel = "Caps Lock is on.",
+  rememberMeLabel = "Remember me for 30 days",
 }: {
   usernameLabel: string;
   usernamePlaceholder: string;
@@ -29,6 +30,7 @@ export default function LoginForm({
   showPasswordLabel?: string;
   hidePasswordLabel?: string;
   capsLockLabel?: string;
+  rememberMeLabel?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -132,6 +134,13 @@ export default function LoginForm({
           <input type="hidden" name="challengeToken" value={challenge.token} />
         </div>
       )}
+
+      <div className="field" style={{ flexDirection: "row", alignItems: "center", gap: "0.5rem", marginBottom: "0.6rem" }}>
+        <input id="remember" name="remember" type="checkbox" value="on" defaultChecked={false} />
+        <label htmlFor="remember" style={{ margin: 0, fontWeight: 500, fontSize: "0.82rem" }}>
+          {rememberMeLabel}
+        </label>
+      </div>
 
       <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={pending}>
         <LogIn size={16} /> {pending ? signingInLabel : signInLabel}

@@ -51,6 +51,9 @@ const NAV: (NavItem & { permissions: string[] })[] = [
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
+  // A temporary password issued by an administrator must be replaced before
+  // the account is used anywhere else in the portal.
+  if (user.mustChangePassword) redirect("/change-password");
   // The vendor's developer seat is a separate console, not an administration
   // login: it never lands in the police portal or its registers.
   if (isDeveloper(user)) redirect("/developer");

@@ -136,10 +136,16 @@ export default async function AccessPage({
                       </label>
                       <input name="password" type="password" className="input" required minLength={10} placeholder="At least 10 characters" />
                     </div>
-                    <div className="field">
-                      <label>Email</label>
-                      <input name="email" type="email" className="input" placeholder="name@ptcakola.gov.in" />
-                    </div>
+                                      <div className="field">
+                    <label>Email</label>
+                    <input name="email" type="email" className="input" placeholder="name@ptcakola.gov.in" />
+                  </div>
+                  </div>
+                  <div className="field" style={{ flexDirection: "row", alignItems: "center", gap: "0.5rem" }}>
+                    <input id="forceChangeCreate" name="forceChange" type="checkbox" value="true" defaultChecked />
+                    <label htmlFor="forceChangeCreate" style={{ margin: 0, fontWeight: 500, fontSize: "0.82rem" }}>
+                      Require password change on first sign-in
+                    </label>
                   </div>
                   <div className="row-2">
                     <div className="field">
@@ -305,6 +311,12 @@ export default async function AccessPage({
                         {account.lastLoginAt && (
                           <span className="cell-sub">
                             last in {new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", dateStyle: "short" }).format(account.lastLoginAt)}
+                            {account.lastLoginIp ? ` · ${account.lastLoginIp}` : ""}
+                          </span>
+                        )}
+                        {account.mustChangePassword && (
+                          <span className="cell-sub" style={{ color: "#b45309" }}>
+                            must change password
                           </span>
                         )}
                         {account.lockedUntil && account.lockedUntil > new Date() && (
@@ -344,6 +356,12 @@ export default async function AccessPage({
                                   <div className="field">
                                     <label>New password *</label>
                                     <input name="password" type="password" className="input" required minLength={10} />
+                                  </div>
+                                  <div className="field" style={{ flexDirection: "row", alignItems: "center", gap: "0.5rem" }}>
+                                    <input id="forceChangeReset" name="forceChange" type="checkbox" value="true" defaultChecked />
+                                    <label htmlFor="forceChangeReset" style={{ margin: 0, fontWeight: 500, fontSize: "0.82rem" }}>
+                                      Require change on next sign-in
+                                    </label>
                                   </div>
                                 </ActionForm>
                               </div>

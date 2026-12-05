@@ -35,6 +35,7 @@ export async function createUser(formData: FormData) {
   const roleCode = field(formData, "roleCode");
   const scope = field(formData, "scope") || "DEPARTMENT";
   const departmentId = field(formData, "departmentId") || null;
+  const forceChange = field(formData, "forceChange") !== "false";
 
   if (!/^[a-z0-9._-]{3,32}$/.test(username)) {
     return { error: "Username must be 3–32 characters: letters, numbers, dot, dash or underscore." };
@@ -64,6 +65,7 @@ export async function createUser(formData: FormData) {
       fullName,
       email,
       passwordHash: await bcrypt.hash(password, 10),
+      mustChangePassword: forceChange,
       roles: {
         create: { roleId: role.id, scope, departmentId: scope === "DEPARTMENT" ? departmentId : null },
       },
@@ -148,6 +150,7 @@ export async function resetPassword(formData: FormData) {
 
   const userId = field(formData, "userId");
   const password = field(formData, "password");
+  const forceChange = field(formData, "forceChange") !== "false";
   if (password.length < 10 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
     return { error: "Password must be at least 10 characters and include a letter and a number." };
   }
@@ -158,7 +161,7 @@ export async function resetPassword(formData: FormData) {
 
   await prisma.user.update({
     where: { id: userId },
-    data: { passwordHash: await bcrypt.hash(password, 10) },
+    data: { passwordHash: await bcrypt.hash(password, 10), mustChangePassword: forceChange },
   });
   await audit({
     actorId: user.id,
