@@ -185,6 +185,7 @@ export default async function LeaveRegister({
       <section className="card">
         <FilterBar
           action={basePath}
+          exportRegister="leave"
           placeholder="Filter using the lists below"
           selects={[
             { name: "status", label: "All statuses", value: status, options: STATUSES.map((value) => ({ value, label: value })) },

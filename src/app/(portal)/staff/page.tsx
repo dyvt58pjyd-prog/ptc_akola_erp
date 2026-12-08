@@ -282,6 +282,7 @@ export default async function StaffPage({
 
         <FilterBar
           action="/staff"
+          exportRegister="staff"
           placeholder="Search name, code, designation…"
           value={q}
           selects={[

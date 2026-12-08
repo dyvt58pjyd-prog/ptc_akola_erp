@@ -83,6 +83,7 @@ export default async function TraineesPage({
       <section className="card">
         <FilterBar
           action="/trainees"
+          exportRegister="trainees"
           placeholder="Search chest no., name, admission or district…"
           value={q}
           selects={[

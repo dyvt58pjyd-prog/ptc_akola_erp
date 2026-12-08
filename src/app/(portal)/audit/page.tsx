@@ -62,7 +62,7 @@ export default async function AuditPage({
       />
 
       <section className="card">
-        <FilterBar action="/audit" placeholder="Search actor, action, entity or summary…" value={q} />
+        <FilterBar action="/audit" placeholder="Search actor, action, entity or summary…" value={q} exportRegister="audit" />
 
         <div className="table-wrap">
           <table className="data">

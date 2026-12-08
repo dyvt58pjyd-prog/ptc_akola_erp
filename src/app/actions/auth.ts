@@ -4,8 +4,15 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
-import { createSession, destroySession } from "@/lib/session";
+import {
+  createPendingFactor,
+  createSession,
+  destroySession,
+  readPendingFactor,
+} from "@/lib/session";
 import { audit } from "@/lib/audit";
+import { sendSms } from "@/lib/sms";
+import { verifyTotp } from "@/lib/totp";
 import {
   CHALLENGE_AFTER,
   IP_CHALLENGE_AFTER,
@@ -26,7 +33,19 @@ import {
 
 export type SignInResult =
   | { success: true; redirectTo: string }
-  | { error: string; requireChallenge?: boolean; challenge?: Challenge };
+  | { error: string; requireChallenge?: boolean; challenge?: Challenge }
+  | { requiresTotp: true; ticket: string };
+
+/** Where an account lands once its password (and second factor) is accepted. */
+function landingPage(user: {
+  mustChangePassword: boolean;
+  roles: { role: { code: string } }[];
+}): string {
+  if (user.mustChangePassword) return "/change-password";
+  const developer = user.roles.some((assignment) => assignment.role.code === "DEVELOPER");
+  const trainee = user.roles.some((assignment) => assignment.role.code === "TRAINEE");
+  return developer ? "/developer" : trainee ? "/my" : "/dashboard";
+}
 
 export async function signIn(formData: FormData): Promise<SignInResult> {
   const username = String(formData.get("username") ?? "").trim().toLowerCase();
@@ -168,6 +187,20 @@ export async function signIn(formData: FormData): Promise<SignInResult> {
     return { error: "This account has been deactivated. Contact the Super Administrator." };
   }
 
+  // The password is right, but the account may still owe a second factor.
+  if (user.totpEnabledAt && user.totpSecret) {
+    await recordAttempt({ username, ip, userAgent, outcome: "TOTP_REQUIRED" });
+    await audit({
+      actorId: user.id,
+      actorName: user.fullName,
+      action: "LOGIN_TOTP_REQUIRED",
+      entityType: "User",
+      entityId: user.id,
+      summary: `Password accepted for ${username}; waiting for the authenticator code (${ip})`,
+    });
+    return { requiresTotp: true, ticket: await createPendingFactor({ userId: user.id, username: user.username, remember }) };
+  }
+
   await clearFailures(user.id);
   await createSession({ userId: user.id, username: user.username }, remember);
   await prisma.user.update({
@@ -185,16 +218,210 @@ export async function signIn(formData: FormData): Promise<SignInResult> {
     summary: `${user.fullName} signed in from ${ip} (${userAgent})`,
   });
 
-  // The vendor's seat lands in its own console; a cadet lands in self-service;
-  // institution accounts go to the administration dashboard.
-  const developer = user.roles.some((assignment) => assignment.role.code === "DEVELOPER");
-  const trainee = user.roles.some((assignment) => assignment.role.code === "TRAINEE");
-  // A temporary password issued by an administrator must be replaced before the
-  // account is used anywhere else in the portal.
-  if (user.mustChangePassword) {
-    return { success: true, redirectTo: "/change-password" };
+  return { success: true, redirectTo: landingPage(user) };
+}
+
+/* ------------------------------------------------------- second factor */
+
+export type TotpSignInResult =
+  | { success: true; redirectTo: string }
+  | { error: string; requiresTotp: true; ticket: string };
+
+/**
+ * Completes a sign-in whose password was already accepted. The ticket names the
+ * account and nothing else; the code is checked against the enrolled secret.
+ */
+export async function verifySignInTotp(formData: FormData): Promise<TotpSignInResult> {
+  const ticket = String(formData.get("ticket") ?? "");
+  const code = String(formData.get("code") ?? "").replace(/\s+/g, "");
+  const { ip, userAgent } = await requestContext();
+
+  const pending = await readPendingFactor(ticket);
+  if (!pending) return { error: "This sign-in has expired. Enter your password again.", requiresTotp: true, ticket: "" };
+
+  const user = await prisma.user.findUnique({
+    where: { id: pending.userId },
+    include: { roles: { include: { role: true } } },
+  });
+  if (!user || !user.isActive || !user.totpSecret) {
+    return { error: "This account can no longer complete sign-in. Try again.", requiresTotp: true, ticket };
   }
-  return { success: true, redirectTo: developer ? "/developer" : trainee ? "/my" : "/dashboard" };
+
+  if (!verifyTotp(user.totpSecret, code)) {
+    await recordAttempt({ username: user.username, ip, userAgent, outcome: "TOTP_FAILED" });
+    await audit({
+      actorId: user.id,
+      actorName: user.fullName,
+      action: "LOGIN_TOTP_FAILED",
+      entityType: "User",
+      entityId: user.id,
+      summary: `Wrong authenticator code for ${user.username} from ${ip}`,
+    });
+    return { error: "That code is not correct. Check the authenticator app and try again.", requiresTotp: true, ticket };
+  }
+
+  await clearFailures(user.id);
+  await createSession({ userId: user.id, username: user.username }, pending.remember);
+  await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date(), lastLoginIp: ip } });
+  await recordAttempt({ username: user.username, ip, userAgent, outcome: "SUCCESS" });
+  await audit({
+    actorId: user.id,
+    actorName: user.fullName,
+    action: "LOGIN",
+    entityType: "User",
+    entityId: user.id,
+    summary: `${user.fullName} signed in from ${ip} (${userAgent}) with an authenticator code`,
+  });
+
+  return { success: true, redirectTo: landingPage(user) };
+}
+
+/* ------------------------------------------------ self-service reset */
+
+const RESET_MINUTES = 10;
+const RESET_ATTEMPTS = 5;
+
+function masked(value: string): string {
+  return value.length >= 4 ? `•••••${value.slice(-3)}` : "•••••";
+}
+
+/**
+ * Sends a one-time code to the mobile number already on the account holder's
+ * record. The answer is deliberately identical whether or not the username
+ * exists, so the form cannot be used to discover accounts.
+ */
+export async function requestPasswordReset(formData: FormData): Promise<{ sent: true; message: string }> {
+  const username = String(formData.get("username") ?? "").trim().toLowerCase();
+  const { ip, userAgent } = await requestContext();
+  const message = "If that account has a registered mobile number, a reset code has been sent to it.";
+  if (!username) return { sent: true, message };
+
+  // The same per-network throttle the sign-in screen uses, so this cannot be
+  // turned into an SMS-bombing or account-discovery tool.
+  if (await isIpThrottled(ip)) return { sent: true, message };
+  await recordAttempt({ username, ip, userAgent, outcome: "RESET_REQUESTED" });
+
+  const user = await prisma.user.findUnique({
+    where: { username },
+    select: {
+      id: true,
+      username: true,
+      fullName: true,
+      isActive: true,
+      traineeRecord: { select: { mobile: true } },
+    },
+  });
+  if (!user || !user.isActive) return { sent: true, message };
+
+  // A staff account is linked from the Staff row rather than declared as a back
+  // relation on User, so it is looked up separately.
+  const staffRow = user.traineeRecord
+    ? null
+    : await prisma.staff.findFirst({ where: { userId: user.id }, select: { mobile: true } });
+  const mobile = user.traineeRecord?.mobile ?? staffRow?.mobile ?? null;
+  if (!mobile) {
+    await audit({
+      actorId: user.id,
+      actorName: user.fullName,
+      action: "RESET_UNAVAILABLE",
+      entityType: "User",
+      entityId: user.id,
+      summary: `Password reset requested for ${user.username} but no mobile number is on record`,
+    });
+    return { sent: true, message };
+  }
+
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      resetOtpHash: await bcrypt.hash(code, 8),
+      resetOtpExpires: new Date(Date.now() + RESET_MINUTES * 60_000),
+      resetOtpAttempts: 0,
+    },
+  });
+
+  const result = await sendSms(
+    mobile,
+    `PTC Akola ERP: your password reset code is ${code}. It expires in ${RESET_MINUTES} minutes. If you did not ask for this, tell the Administrative Officer.`
+  );
+
+  await prisma.smsMessage
+    .create({
+      data: {
+        to: mobile,
+        recipient: user.fullName,
+        category: "MANUAL",
+        body: "Password reset code",
+        status: result.ok ? result.status : "FAILED",
+        providerId: result.providerId ?? null,
+        error: result.error ?? null,
+        sentByName: "Self-service reset",
+      },
+    })
+    .catch(() => undefined);
+
+  await audit({
+    actorId: user.id,
+    actorName: user.fullName,
+    action: "RESET_REQUESTED",
+    entityType: "User",
+    entityId: user.id,
+    summary: `Password reset code ${result.ok ? "sent" : "could not be sent"} to ${masked(mobile)} for ${user.username}${result.error ? `: ${result.error}` : ""}`,
+  });
+
+  return { sent: true, message: result.ok ? `A code has been sent to ${masked(mobile)}.` : message };
+}
+
+export type ResetResult = { success: true; redirectTo: string } | { error: string };
+
+/** Completes a reset with the code from the SMS and the new password. */
+export async function completePasswordReset(formData: FormData): Promise<ResetResult> {
+  const username = String(formData.get("username") ?? "").trim().toLowerCase();
+  const code = String(formData.get("code") ?? "").replace(/\D/g, "");
+  const newPassword = String(formData.get("newPassword") ?? "");
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
+
+  if (newPassword.length < 10 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+    return { error: "New password must be at least 10 characters and include a letter and a number." };
+  }
+  if (newPassword !== confirmPassword) return { error: "The two passwords do not match." };
+
+  const invalid = { error: "That code is not valid. Request a new one." };
+  const user = await prisma.user.findUnique({ where: { username } });
+  if (!user || !user.resetOtpHash || !user.resetOtpExpires) return invalid;
+  if (user.resetOtpExpires.getTime() < Date.now()) return { error: "That code has expired. Request a new one." };
+  if (user.resetOtpAttempts >= RESET_ATTEMPTS) return { error: "Too many wrong codes. Request a new one." };
+
+  const matches = await bcrypt.compare(code, user.resetOtpHash);
+  if (!matches) {
+    await prisma.user.update({ where: { id: user.id }, data: { resetOtpAttempts: { increment: 1 } } });
+    return invalid;
+  }
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      passwordHash: await bcrypt.hash(newPassword, 10),
+      mustChangePassword: false,
+      resetOtpHash: null,
+      resetOtpExpires: null,
+      resetOtpAttempts: 0,
+      failedLoginCount: 0,
+      lockedUntil: null,
+    },
+  });
+
+  await audit({
+    actorId: user.id,
+    actorName: user.fullName,
+    action: "PASSWORD_RESET",
+    entityType: "User",
+    entityId: user.id,
+    summary: `${user.fullName} reset their password with a code sent to their registered mobile number`,
+  });
+
+  return { success: true, redirectTo: "/login?reset=1" };
 }
 
 export async function signOut() {

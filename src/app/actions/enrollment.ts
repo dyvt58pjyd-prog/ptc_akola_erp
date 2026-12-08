@@ -10,6 +10,13 @@ import { field, isPhone } from "@/lib/form";
 import { storePhoto } from "@/lib/upload";
 import { istToday, parseDate } from "@/lib/format";
 import {
+  PUBLIC_FORM_BOT_MESSAGE,
+  isHoneypotTripped,
+  publicFormAllowed,
+  recordPublicSubmission,
+} from "@/lib/public-form";
+import { requestContext } from "@/lib/login-security";
+import {
   TRAINEE_ROLE,
   ensureTraineeLogin,
   traineeInitialPassword,
@@ -26,6 +33,13 @@ async function nextReference(): Promise<string> {
 /* ------------------------------------------------------------ public submission */
 
 export async function submitEnrollment(formData: FormData) {
+  // The form is public and writes an account, so it is the one place a stranger
+  // can create rows. A honeypot catches scripts and a per-network throttle stops
+  // a loop; both answer with the same message so neither reveals which tripped.
+  const { ip, userAgent } = await requestContext();
+  if (isHoneypotTripped(formData)) return { error: PUBLIC_FORM_BOT_MESSAGE };
+  if (!(await publicFormAllowed("ENROLL", ip))) return { error: PUBLIC_FORM_BOT_MESSAGE };
+
   const chestNo = field(formData, "chestNo").replace(/^0+(?=\d)/, "");
   const fullName = field(formData, "fullName").toUpperCase();
   const dateOfBirth = parseDate(field(formData, "dateOfBirth"));
@@ -187,6 +201,8 @@ export async function submitEnrollment(formData: FormData) {
     summary: `Enrolment application ${reference} received from ${fullName} (${mobile}); sign-in ${username} created`,
     after: { reference, chestNo, district, preferredBatchId, batch: batch.code, username },
   });
+
+  await recordPublicSubmission("ENROLL", ip, userAgent);
 
   revalidatePath("/enrollments");
   revalidatePath("/dashboard");

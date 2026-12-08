@@ -82,9 +82,22 @@ model User {
   // using the portal. Set on account creation / password reset.
   mustChangePassword Boolean @default(false)
   // Login hardening: consecutive failures, and the lock that follows.
-    failedLoginCount   Int       @default(0)
+  failedLoginCount   Int       @default(0)
   lockedUntil        DateTime?
   lastFailedLoginAt  DateTime?
+
+  // Two-factor authentication (TOTP). The secret is set when enrolment starts
+  // and `totpEnabledAt` is only written once the user proves they can generate
+  // a code, so a half-finished enrolment never locks anybody out.
+  totpSecret         String?
+  totpEnabledAt      DateTime?
+
+  // Self-service password reset: a one-way hash of the one-time code sent to
+  // the account holder's registered mobile number.
+  resetOtpHash       String?
+  resetOtpExpires    DateTime?
+  resetOtpAttempts   Int       @default(0)
+
   createdAt          DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -151,6 +164,37 @@ model Department {
 
   staff     Staff[]
   userRoles UserRole[]
+}
+
+// Photographs are kept outside the record row so a register never has to ship
+// image bytes inside its payload. `photoUrl` holds `/api/photo/<id>`.
+model PhotoAsset {
+  id        String   @id @default(cuid())
+  mimeType  String
+  size      Int
+  bytes     Bytes
+  createdAt DateTime @default(now())
+
+  @@map("PhotoAsset")
+}
+
+// A document attached to a record: a medical certificate, transfer order,
+// enquiry paper, court order, scanned dak. Kept with the record it belongs to
+// and served through an authenticated route, never from a public folder.
+model Attachment {
+  id             String   @id @default(cuid())
+  entityType     String   // trainee | staff | disciplinary | medical
+  entityId       String
+  fileName       String
+  mimeType       String
+  size           Int
+  content        Bytes
+  uploadedById   String?
+  uploadedByName String?
+  createdAt      DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@map("Attachment")
 }
 
 // One row per sign-in attempt, for the audit trail and for network throttling.

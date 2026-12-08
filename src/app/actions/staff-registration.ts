@@ -10,6 +10,13 @@ import { audit } from "@/lib/audit";
 import { field } from "@/lib/form";
 import { parseDate } from "@/lib/format";
 import { storePhoto } from "@/lib/upload";
+import {
+  PUBLIC_FORM_BOT_MESSAGE,
+  isHoneypotTripped,
+  publicFormAllowed,
+  recordPublicSubmission,
+} from "@/lib/public-form";
+import { requestContext } from "@/lib/login-security";
 import { DESIGNATION_OPTIONS } from "@/lib/staff-hierarchy";
 import {
   STAFF_ROLE_OPTIONS,
@@ -78,6 +85,10 @@ export async function createStaffInvite(formData: FormData) {
 /* --------------------------------------------------------- public submission */
 
 export async function submitStaffRegistration(formData: FormData) {
+  // Public form, same defences as the enrolment form.
+  const { ip, userAgent } = await requestContext();
+  if (isHoneypotTripped(formData)) return { error: PUBLIC_FORM_BOT_MESSAGE };
+  if (!(await publicFormAllowed("STAFF_REG", ip))) return { error: PUBLIC_FORM_BOT_MESSAGE };
   const token = field(formData, "token");
   const invite = await prisma.staffInvite.findUnique({ where: { token } });
   if (!invite) return { error: "This registration link is not valid. Ask the office for a new link." };
@@ -166,6 +177,8 @@ export async function submitStaffRegistration(formData: FormData) {
     entityId: reference,
     summary: `Staff self-registration ${reference} submitted for ${designation} (mobile ${mobile})`,
   });
+
+  await recordPublicSubmission("STAFF_REG", ip, userAgent);
 
   revalidatePath("/staff/registrations");
   redirect(`/staff/register?token=${encodeURIComponent(token)}&done=${encodeURIComponent(reference)}`);

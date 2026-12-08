@@ -202,3 +202,39 @@ export async function saveApplicationSettings(formData: FormData) {
 
   return { success: true, message: "Settings saved." };
 }
+
+/* --------------------------------------------------------- housekeeping */
+
+/**
+ * Retention for the security log. `AuditLog` is append-only and is never pruned
+ * here; `LoginAttempt` is operational telemetry, so old rows can be cleared once
+ * they have served their purpose. The action reports what it removed.
+ */
+export async function pruneSecurityHistory(formData: FormData) {
+  const { user, error } = await developerGuard("developer.console");
+  if (error || !user) return { error: error ?? "Not permitted." };
+
+  const days = Math.min(3650, Math.max(30, Number(field(formData, "days")) || 180));
+  const cutoff = new Date(Date.now() - days * 86_400_000);
+
+  const [attempts, sms] = await Promise.all([
+    prisma.loginAttempt.deleteMany({ where: { createdAt: { lt: cutoff } } }),
+    prisma.smsMessage.deleteMany({ where: { createdAt: { lt: cutoff }, status: "FAILED" } }),
+  ]);
+
+  await audit({
+    actorId: user.id,
+    actorName: user.fullName,
+    capability: "developer.console",
+    action: "PRUNE_SECURITY_LOG",
+    entityType: "LoginAttempt",
+    summary: `Removed ${attempts.count} sign-in attempt(s) and ${sms.count} failed SMS row(s) older than ${days} days`,
+    after: { days, attempts: attempts.count, sms: sms.count },
+  });
+
+  revalidatePath("/developer");
+  return {
+    success: true,
+    message: `Removed ${attempts.count} sign-in attempt(s) and ${sms.count} failed SMS row(s) older than ${days} days. The audit trail was not touched.`,
+  };
+}

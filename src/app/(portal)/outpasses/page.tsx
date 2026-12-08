@@ -172,6 +172,7 @@ export default async function OutpassesPage({
       <section className="card">
         <FilterBar
           action="/outpasses"
+          exportRegister="outpasses"
           placeholder="Search pass number, cadet name or chest number…"
           value={q}
           selects={[

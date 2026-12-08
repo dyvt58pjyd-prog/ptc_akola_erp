@@ -14,6 +14,11 @@ const PROTECTED = [
   "/audit",
   "/license",
   "/developer",
+  "/reports",
+  "/search",
+  "/import",
+  "/security",
+  "/change-password",
 ];
 
 // Public pages that live under a protected prefix. The staff registration form is
@@ -56,5 +61,10 @@ export const config = {
     "/audit/:path*",
     "/license",
     "/developer/:path*",
+    "/reports/:path*",
+    "/search/:path*",
+    "/import/:path*",
+    "/security/:path*",
+    "/change-password",
   ],
 };

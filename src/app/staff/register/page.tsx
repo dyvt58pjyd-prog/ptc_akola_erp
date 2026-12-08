@@ -154,6 +154,11 @@ export default async function StaffRegisterPage({
       </div>
 
       <ActionForm action={submitStaffRegistration} submitLabel="Submit registration / नोंदणी सादर करा">
+        {/* Honeypot: invisible to people, filled only by scripts. */}
+        <div className="hp-field" aria-hidden="true">
+          <label htmlFor="website">Website</label>
+          <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+        </div>
         <input type="hidden" name="token" value={token} />
 
         <section className="card">

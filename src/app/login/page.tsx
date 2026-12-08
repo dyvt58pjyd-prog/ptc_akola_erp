@@ -10,7 +10,12 @@ import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ reset?: string }>;
+}) {
+  const { reset } = await searchParams;
   const user = await getCurrentUser();
   if (user) redirect(isDeveloper(user) ? "/developer" : "/dashboard");
 
@@ -111,7 +116,20 @@ export default async function LoginPage() {
             hidePasswordLabel={mr ? "पासवर्ड लपवा" : "Hide password"}
             capsLockLabel={mr ? "Caps Lock चालू आहे." : "Caps Lock is on."}
             rememberMeLabel={mr ? "३० दिवस लक्षात ठेवा" : "Remember me for 30 days"}
+            totpLabel={mr ? "प्रमाणक कोड" : "Authenticator code"}
+            totpHint={
+              mr
+                ? "तुमच्या प्रमाणक ॲपमधील ६ अंकी कोड टाका."
+                : "Enter the 6-digit code from your authenticator app."
+            }
+            forgotLabel={mr ? "पासवर्ड विसरलात?" : "Forgot password?"}
           />
+
+          {reset && (
+            <div className="alert alert-success" style={{ marginTop: "0.7rem" }}>
+              Password changed. Sign in with the new password.
+            </div>
+          )}
 
           <div className="login-help">
             <BadgeCheck size={14} />

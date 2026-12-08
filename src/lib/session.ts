@@ -58,3 +58,36 @@ export async function destroySession(): Promise<void> {
   const store = await cookies();
   store.delete(COOKIE);
 }
+
+/* ------------------------------------------------- second-factor ticket */
+
+/**
+ * A password that has been accepted but not yet completed: the account uses
+ * two-factor authentication and the session is only created once the code is
+ * verified. The ticket carries no permissions and lives for five minutes.
+ */
+export type PendingFactor = {
+  userId: string;
+  username: string;
+  remember: boolean;
+};
+
+export async function createPendingFactor(payload: PendingFactor): Promise<string> {
+  return new SignJWT({ ...payload, purpose: "totp" })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("5m")
+    .sign(sessionKey());
+}
+
+export async function readPendingFactor(token: string): Promise<PendingFactor | null> {
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, sessionKey(), { algorithms: ["HS256"] });
+    if (payload.purpose !== "totp") return null;
+    if (typeof payload.userId !== "string" || typeof payload.username !== "string") return null;
+    return { userId: payload.userId, username: payload.username, remember: payload.remember === true };
+  } catch {
+    return null;
+  }
+}

@@ -1,6 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { prisma } from "./prisma";
 
 const PHOTO_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -11,20 +9,19 @@ const PHOTO_TYPES: Record<string, string> = {
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 
 /**
- * A hosted deployment (Vercel) runs on a read-only filesystem, so a photograph
- * cannot be written to `public/uploads` there. In that case the image is kept
- * with the record as a data URL, which every screen already renders through a
- * plain <img>. An on-premise install still writes files and stores the path.
- */
-const READ_ONLY_FILESYSTEM = Boolean(process.env.VERCEL);
-
-/**
- * Stores a passport-style photograph and returns the value kept in `photoUrl`.
- * Used by the public enrolment form and staff registration.
+ * Photographs used to be written into `public/uploads` (on-premise) or inlined
+ * into `photoUrl` as a base64 data URL (on a hosted deployment, whose filesystem
+ * is read-only). Both were wrong on the public site: the first exposed private
+ * photographs to anyone with the URL, and the second put image bytes inside
+ * every register row, so a list of cadets shipped megabytes of HTML.
+ *
+ * Now the bytes live once in `PhotoAsset` and `photoUrl` holds a short
+ * `/api/photo/<id>` path. Registers never select the image, and the route that
+ * serves it is cacheable and needs no filesystem.
  */
 export async function storePhoto(
   photo: FormDataEntryValue | null,
-  folder: "enrollments" | "staff"
+  _folder: "enrollments" | "staff"
 ): Promise<string | null> {
   if (!(photo instanceof File) || photo.size === 0) return null;
   if (photo.size > MAX_PHOTO_BYTES) throw new Error("Photo must be 2 MB or smaller.");
@@ -32,13 +29,9 @@ export async function storePhoto(
   if (!extension) throw new Error("Photo must be a JPEG, PNG or WebP image.");
 
   const bytes = Buffer.from(await photo.arrayBuffer());
-  if (READ_ONLY_FILESYSTEM) {
-    return `data:${photo.type};base64,${bytes.toString("base64")}`;
-  }
-
-  const directory = path.join(process.cwd(), "public", "uploads", folder);
-  await mkdir(directory, { recursive: true });
-  const name = `${randomUUID()}.${extension}`;
-  await writeFile(path.join(directory, name), bytes);
-  return `/uploads/${folder}/${name}`;
+  const asset = await prisma.photoAsset.create({
+    data: { mimeType: photo.type, size: bytes.length, bytes },
+    select: { id: true },
+  });
+  return `/api/photo/${asset.id}`;
 }

@@ -30,6 +30,10 @@ import {
   Settings,
   ShieldCheck as ShieldKey,
   Terminal,
+  ChartColumn,
+  Search,
+  Upload,
+  Fingerprint,
 } from "lucide-react";
 
 const ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
@@ -60,6 +64,10 @@ const ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
   settings: Settings,
   shield: ShieldKey,
   developer: Terminal,
+  report: ChartColumn,
+  search: Search,
+  upload: Upload,
+  security: Fingerprint,
 };
 
 export type NavItem = {

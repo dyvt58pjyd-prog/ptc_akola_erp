@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { KeyRound, Settings, ShieldCheck } from "lucide-react";
+import { DatabaseBackup, Download, KeyRound, Settings, ShieldCheck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { getLicenseStatus, licenseNotice, type LicenseState } from "@/lib/license";
 import { getSettings } from "@/lib/settings";
 import { hasIssuingKey } from "@/lib/vendor-license";
 import { PageHeader, Stat } from "@/components/ui";
+import ActionForm from "@/components/ActionForm";
+import { pruneSecurityHistory } from "@/app/actions/developer";
 import { getLocale, phrase } from "@/lib/i18n";
 import { formatDate } from "@/lib/format";
 
@@ -26,10 +28,13 @@ export default async function DeveloperOverviewPage() {
   const settings = await getSettings();
   const licence = await getLicenseStatus();
 
-  const [accounts, audits, issued] = await Promise.all([
+  const [accounts, audits, issued, attempts, failedSms, twoFactorAccounts] = await Promise.all([
     prisma.user.count(),
     prisma.auditLog.count(),
     prisma.issuedLicense.count(),
+    prisma.loginAttempt.count(),
+    prisma.smsMessage.count({ where: { status: "FAILED" } }),
+    prisma.user.count({ where: { totpEnabledAt: { not: null } } }),
   ]);
 
   const facts = [
@@ -123,6 +128,42 @@ export default async function DeveloperOverviewPage() {
           />
           <Stat label="Licence days left" value={licence.daysLeft} hint={licence.plan ?? "No plan"} tone="navy" />
         </div>
+      </section>
+
+      <section className="card" style={{ marginBottom: "1rem" }}>
+        <div className="card-head">
+          <div>
+            <h2 style={{ display: "flex", gap: "0.4rem", alignItems: "center" }}>
+              <DatabaseBackup size={16} /> Data &amp; retention
+            </h2>
+            <p className="muted small">
+              Take an off-site copy of the installation&apos;s records before an upgrade. Credentials, two-factor
+              secrets and the binary contents of photographs and documents are excluded by design — restore
+              those from the database provider&apos;s own backup.
+            </p>
+          </div>
+          <a href="/api/developer/backup" className="btn btn-outline btn-sm">
+            <Download size={13} /> Download JSON backup
+          </a>
+        </div>
+
+        <div className="grid-2" style={{ marginBottom: "0.9rem" }}>
+          <Stat label="Sign-in attempts logged" value={attempts} hint="Operational telemetry" tone="navy" />
+          <Stat label="Failed SMS rows" value={failedSms} hint="Retained for the outbox register" tone={failedSms > 0 ? "warn" : "good"} />
+          <Stat label="Accounts with 2FA" value={twoFactorAccounts} hint="Authenticator-app second factor" tone={twoFactorAccounts > 0 ? "good" : "warn"} />
+          <Stat label="Audit entries" value={audits} hint="Never pruned" tone="navy" />
+        </div>
+
+        <ActionForm action={pruneSecurityHistory} submitLabel="Prune old entries" submitVariant="accent">
+          <div className="field" style={{ maxWidth: 260 }}>
+            <label htmlFor="days">Keep the security log for (days)</label>
+            <input id="days" name="days" type="number" className="input" min={30} max={3650} defaultValue={180} />
+            <p className="tiny muted">
+              Deletes sign-in attempts and failed SMS rows older than this. The append-only audit trail is never
+              touched.
+            </p>
+          </div>
+        </ActionForm>
       </section>
 
       <div className="grid-2" style={{ alignItems: "start" }}>

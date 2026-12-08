@@ -66,6 +66,12 @@ export default async function EnrollPage() {
       </div>
 
       <ActionForm action={submitEnrollment} submitLabel="Submit registration / नोंदणी पूर्ण करा">
+        {/* Honeypot: invisible to people, filled only by scripts. */}
+        <div className="hp-field" aria-hidden="true">
+          <label htmlFor="website">Website</label>
+          <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+        </div>
+
         <section className="card">
           <h3 className="enroll-section-title">Photo / फोटो</h3>
           <div className="enroll-photo">

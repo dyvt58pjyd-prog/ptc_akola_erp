@@ -1,9 +1,10 @@
-import { LogOut, ShieldAlert } from "lucide-react";
+import { Bell, LogOut, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser, canAny, isDeveloper, isTraineeAccount } from "@/lib/auth";
 import { signOut } from "@/app/actions/auth";
 import { getLicenseStatus, licenseNotice } from "@/lib/license";
+import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import PortalNav, { type NavItem } from "@/components/PortalNav";
 import MobileNav, { NavClose } from "@/components/MobileNav";
@@ -17,9 +18,12 @@ export const dynamic = "force-dynamic";
 // disciplinary files never share a register or a navigation group.
 const NAV: (NavItem & { permissions: string[] })[] = [
   { href: "/dashboard", label: "Command", group: "Overview", icon: "dashboard", permissions: [] },
+  { href: "/reports", label: "Reports", group: "Overview", icon: "report", permissions: [] },
+  { href: "/search", label: "Search", group: "Overview", icon: "search", permissions: [] },
 
   { href: "/trainees", label: "Cadet records", group: "Cadets", icon: "trainees", permissions: ["trainee.read"] },
   { href: "/enrollments", label: "Enrolments", group: "Cadets", icon: "enrollments", permissions: ["trainee.create"] },
+  { href: "/import", label: "Import data", group: "Cadets", icon: "upload", permissions: ["trainee.create", "stores.manage", "finance.manage"] },
   { href: "/batches", label: "Batches & squads", group: "Cadets", icon: "batches", permissions: ["batch.read"] },
   { href: "/attendance", label: "Cadet attendance", group: "Cadets", icon: "attendance", permissions: ["attendance.read"] },
   { href: "/leave", label: "Cadet leave", group: "Cadets", icon: "leave", permissions: ["leave.read"] },
@@ -47,6 +51,7 @@ const NAV: (NavItem & { permissions: string[] })[] = [
   { href: "/access", label: "Access control", group: "System", icon: "access", permissions: ["access.user.read"] },
   { href: "/license", label: "Licence & renewal", group: "System", icon: "access", permissions: ["access.user.read"] },
   { href: "/audit", label: "Audit trail", group: "System", icon: "audit", permissions: ["audit.read"] },
+  { href: "/security", label: "Security", group: "System", icon: "security", permissions: [] },
 ];
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
@@ -65,6 +70,21 @@ export default async function PortalLayout({ children }: { children: React.React
   // screen stays reachable so the Administrative Officer can renew it.
   const licence = await getLicenseStatus();
   if (licence.blocked) redirect("/license");
+
+  // Pending work the signed-in account is expected to decide. One parallel
+  // batch, each count gated by the capability that owns that queue.
+  const [pendingLeaves, pendingEnrolments, pendingExpenses] = await Promise.all([
+    canAny(user, ["leave.approve"])
+      ? prisma.leaveApplication.count({ where: { status: "PENDING" } }).catch(() => 0)
+      : 0,
+    canAny(user, ["trainee.create"])
+      ? prisma.enrollment.count({ where: { status: "PENDING" } }).catch(() => 0)
+      : 0,
+    canAny(user, ["finance.approve"])
+      ? prisma.expense.count({ where: { status: "PENDING" } }).catch(() => 0)
+      : 0,
+  ]);
+  const pendingTotal = pendingLeaves + pendingEnrolments + pendingExpenses;
 
   const locale = await getLocale();
   const settings = await getSettings();
@@ -150,6 +170,11 @@ export default async function PortalLayout({ children }: { children: React.React
           </div>
           <div className="topbar-meta">
             <span>{today}</span>
+            {pendingTotal > 0 && (
+              <Link href="/dashboard" className="badge badge-gold" title="Items waiting for your decision">
+                <Bell size={12} /> {pendingTotal} pending
+              </Link>
+            )}
             {user.roles.slice(0, 2).map((role) => (
               <span key={role.code} className="badge badge-navy">
                 {phrase(locale, role.name)}

@@ -1029,3 +1029,27 @@ table.data.compact .cell-sub { font-size: 0.58rem; }
 @media (prefers-reduced-motion: reduce) {
   .skel { animation: none; }
 }
+
+/* --------------------------------------------------- reports, totals, bars */
+.spread { display: flex; flex-direction: column; gap: 0.4rem; }
+.spread-row { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; align-items: center; gap: 0.55rem; }
+.spread-label { font-size: 0.78rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spread-track { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.spread-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--navy-700), var(--navy)); }
+.spread-value { font-size: 0.78rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.spread-value em { font-weight: 500; font-style: normal; color: var(--muted); }
+
+/* ------------------------------------------------------- login form extras */
+.login-options {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+  flex-wrap: wrap; margin: 0.15rem 0 0.85rem;
+}
+.login-check { display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; font-weight: 500; margin: 0; cursor: pointer; }
+.login-check input { width: 15px; height: 15px; accent-color: var(--navy); }
+.login-forgot { font-size: 0.78rem; font-weight: 600; color: var(--navy); text-decoration: underline; }
+
+/* Honeypot: off-screen, not display:none, so simple bots still fill it. */
+.hp-field {
+  position: absolute; left: -9999px; top: auto; width: 1px; height: 1px;
+  overflow: hidden; opacity: 0; pointer-events: none;
+}

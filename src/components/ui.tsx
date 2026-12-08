@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Search } from "lucide-react";
 import { bilingual, getLocale, phrase } from "@/lib/i18n";
 
 export async function PageHeader({
@@ -69,13 +69,28 @@ export async function FilterBar({
   placeholder,
   value,
   selects,
+  extra,
+  exportRegister,
 }: {
   action: string;
   placeholder: string;
   value?: string;
   selects?: { name: string; label: string; value?: string; options: { value: string; label: string }[] }[];
+  /** Hidden fields the register needs, such as a date range. */
+  extra?: { name: string; value?: string }[];
+  /** When set, an "Export CSV" link mirrors the current filter. */
+  exportRegister?: string;
 }) {
   const locale = await getLocale();
+
+  const exportHref = () => {
+    const query = new URLSearchParams();
+    if (value) query.set("q", value);
+    for (const select of selects ?? []) if (select.value) query.set(select.name, select.value);
+    for (const item of extra ?? []) if (item.value) query.set(item.name, item.value);
+    const suffix = query.toString();
+    return `/api/export/${exportRegister}${suffix ? `?${suffix}` : ""}`;
+  };
 
   return (
     <form method="get" action={action} className="filter-bar">
@@ -99,6 +114,11 @@ export async function FilterBar({
       <Link href={action} className="btn btn-outline btn-sm">
         {phrase(locale, "Reset")}
       </Link>
+      {exportRegister && (
+        <a href={exportHref()} className="btn btn-outline btn-sm" style={{ marginLeft: "auto" }}>
+          <Download size={13} /> {locale === "mr" ? "CSV निर्यात" : "Export CSV"}
+        </a>
+      )}
     </form>
   );
 }

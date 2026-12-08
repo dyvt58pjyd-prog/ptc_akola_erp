@@ -7,6 +7,7 @@ import { requirePermission, can, visibleBatchIds } from "@/lib/auth";
 import { PageHeader, Stat } from "@/components/ui";
 import RecordAction from "@/components/RecordAction";
 import ActionForm from "@/components/ActionForm";
+import Attachments from "@/components/Attachments";
 import { setTraineeStatus } from "@/app/actions/people";
 import { provisionTraineeLogin, resetTraineeLogin } from "@/app/actions/self";
 import { formatDate, formatDateTime, toDateInput } from "@/lib/format";
@@ -289,6 +290,8 @@ export default async function TraineeRecord({ params }: { params: Promise<{ id: 
           )}
         </section>
       </div>
+
+      <Attachments entityType="trainee" entityId={trainee.id} user={user} title="Cadet documents" />
 
       <section className="card" style={{ marginTop: "1rem" }}>
         <div className="card-head">

@@ -12,6 +12,10 @@ earlier recruit-tracker project.
 | Module | Route | Capability |
 | --- | --- | --- |
 | Command dashboard | `/` (after sign-in) | Scoped to the signed-in role |
+| Reports (period returns) | `/reports` | Sections gated per register |
+| Search across registers | `/search` | Sections gated per register |
+| Bulk import from CSV | `/import` | `trainee.create`, `stores.manage`, `finance.manage` |
+| Your account security | `/security` | Any signed-in account — 2FA, sessions, security log |
 | Trainees | `/trainees` | `trainee.*` |
 | Trainee self-service portal | `/my`, `/my/attendance`, `/my/leave`, `/my/results` | `self.*` — own record only |
 | Application status (before admission) | `/status` | trainee account, own application only |
@@ -68,6 +72,65 @@ toggle this on account creation and password reset. Every user can also change t
 `/change-password`.
 - **Last sign-in.** The dashboard and the access register show the time and network of the last
 successful sign-in for the signed-in account.
+
+## Exports, reports and search
+
+- **Every register downloads as CSV.** `/api/export/<register>` serves trainees, enrolments, staff,
+  attendance, leave, gate passes, examinations, finance, stores, vehicles, hostel, notices, the SMS
+  outbox, the audit trail and accounts. Each export is guarded by the same capability as its screen
+  (so an instructor downloads only their own batches), honours the filters currently applied, writes
+  an `EXPORT` entry to the audit trail, and is written as UTF-8 with a BOM so Excel opens it correctly.
+  The **Export CSV** button sits on the register's filter bar, and `/reports` lists every download the
+  signed-in account may take.
+- **`/reports`** is the period return: cadet strength by batch, attendance rate and breakdown, pass
+  rates per assessment, leave and gate-pass totals, hostel occupancy, admissions awaiting a decision
+  and budget-head utilisation for a chosen date range (default: the last 30 days). Each section appears
+  only if the account holds that register's read capability.
+- **`/search`** looks across cadets, staff, batches, gate passes, enrolment references and
+  announcements, capability by capability, and links to the record itself.
+- **`/import`** brings an existing spreadsheet in: cadet roster, store items or budget heads. Every row
+  is validated before a single row is written, duplicate keys are refused rather than merged, and
+  admission numbers continue the centre's own series.
+
+## Account security and recovery
+
+- **Two-factor authentication.** Any account can add an authenticator app from `/security` (TOTP,
+  RFC 6238, no third-party dependency, no QR library — the key is shown for manual entry and the
+  `otpauth://` link is displayed). Enrolment only completes when a live code is verified; turning it
+  off requires the password again. Strongly recommended for Administrative Officer, Principal and
+  Developer seats.
+- **Self-service password reset.** `/forgot-password` sends a six-digit code by SMS to the mobile
+  number already on the holder's staff or cadet record, valid for ten minutes with a five-attempt cap.
+  The first answer is identical whether or not the username exists, so the form cannot be used to
+  discover accounts. Accounts with no mobile on record (such as the developer seat) are reset by the
+  Administrative Officer as before.
+- **Public form protection.** `/enroll` and `/staff/register` are the only forms a stranger can submit,
+  and both create a row and an account. Each now carries a honeypot field (invisible to people, filled
+  by scripts) and a per-network limit of six submissions an hour, counted in the same `LoginAttempt`
+  table the sign-in throttle uses. Neither defence reveals which one tripped.
+
+## Documents and photographs
+
+- **Photographs** are stored once in `PhotoAsset` and referenced as `/api/photo/<id>`. The old
+  approach either wrote into `public/uploads` (publicly reachable) or inlined base64 into the record
+  (so a register list shipped megabytes of image data). A register row now carries a short path, and
+  the photo route is cached for a year.
+- **Record documents** (medical certificates, transfer orders, enquiry papers, scanned dak) are
+  attached from the cadet record, capped at 5 MB, PDF/JPEG/PNG/WebP, stored in `Attachment` and served
+  only through the authenticated `/api/attachment/<id>` route, which re-checks the capability for that
+  register on every open. Every upload and removal is audited.
+
+## Operations
+
+- **Health check.** `GET /api/health` reports database reachability, schema presence, licence state and
+  response latency, and answers `503` when degraded, so an uptime monitor can watch the installation.
+- **Data backup.** The developer console downloads a JSON snapshot of every operational table
+  (`/api/developer/backup`). Password hashes, two-factor secrets, reset codes and binary file contents
+  are deliberately excluded: a record backup must never double as a credential dump.
+- **Retention.** The developer console prunes `LoginAttempt` telemetry and failed SMS rows older than a
+  chosen number of days. `AuditLog` is append-only and is never pruned.
+- **Pending work badge.** The portal header shows how many leave applications, enrolments and vouchers
+  are waiting on the signed-in account.
 
 ## Licence and renewal
 
@@ -392,7 +455,9 @@ own work and its own figures.
 1. Rotate `SESSION_SECRET` and every demo password.
 2. Move to PostgreSQL and enable encrypted connections.
 3. Serve over HTTPS so the `secure` session cookie flag applies.
-4. Enrolment photographs are written to `public/uploads/enrollments` so they can be shown in the review
-   queue. In production move this directory behind authenticated object storage and serve it through a
-   short-lived signed URL: anything under `public/` is reachable by URL alone.
-5. Schedule and test database backups; verify a restore into a scratch database.
+4. Photographs and documents are stored in the database and served through `/api/photo/<id>` and the
+   authenticated `/api/attachment/<id>`. On a large installation move them to object storage (S3/R2)
+   and keep only the key in the record.
+5. Schedule and test database backups. The developer console can download a JSON snapshot for off-site
+   storage; verify a restore into a scratch database from the provider's own backup as well.
+6. Enable two-factor authentication on the Administrative Officer, Principal and Developer accounts.
