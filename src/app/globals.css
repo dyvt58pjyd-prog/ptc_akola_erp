@@ -1231,3 +1231,293 @@ table.data.compact .cell-sub { font-size: 0.58rem; }
     filter: none !important;
   }
 }
+
+/* ================================================= sign-in: the full stage */
+/* ---- depth behind the card ---- */
+.login-depth {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  transform-style: preserve-3d;
+}
+.depth-grid {
+  position: absolute;
+  left: -25%;
+  right: -25%;
+  bottom: -32%;
+  height: 78%;
+  background-image:
+    linear-gradient(rgba(11, 37, 69, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(11, 37, 69, 0.1) 1px, transparent 1px);
+  background-size: 46px 46px;
+  transform: perspective(620px) rotateX(68deg);
+  transform-origin: bottom center;
+  mask-image: linear-gradient(transparent 0%, #000 60%, transparent 100%);
+  -webkit-mask-image: linear-gradient(transparent 0%, #000 60%, transparent 100%);
+  animation: gridDrift 14s linear infinite;
+}
+@keyframes gridDrift {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 0 46px, 46px 0; }
+}
+.depth-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(26px);
+  opacity: 0.55;
+}
+.depth-orb-a {
+  width: 270px;
+  height: 270px;
+  top: -70px;
+  right: -70px;
+  background: radial-gradient(circle, rgba(201, 162, 39, 0.4), transparent 66%);
+  animation: orbFloat 15s ease-in-out infinite;
+}
+.depth-orb-b {
+  width: 230px;
+  height: 230px;
+  bottom: -80px;
+  left: -60px;
+  background: radial-gradient(circle, rgba(48, 94, 150, 0.34), transparent 66%);
+  animation: orbFloat 19s ease-in-out infinite reverse;
+}
+@keyframes orbFloat {
+  50% { translate: 20px -24px; scale: 1.08; }
+}
+.depth-panel {
+  position: absolute;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 35, 60, 0.09);
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 14px 32px rgba(15, 35, 60, 0.07);
+  backdrop-filter: blur(3px);
+}
+.depth-panel-a {
+  width: 122px;
+  height: 80px;
+  top: 15%;
+  left: 4%;
+  transform: rotate(-9deg) translateZ(34px);
+  animation: panelFloat 10s ease-in-out infinite;
+}
+.depth-panel-b {
+  width: 98px;
+  height: 66px;
+  bottom: 15%;
+  right: 4%;
+  transform: rotate(7deg) translateZ(46px);
+  animation: panelFloat 12s ease-in-out infinite reverse;
+}
+@keyframes panelFloat {
+  50% { translate: 0 -13px; }
+}
+
+.login-stars { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0.6; }
+
+/* ---- crest: wireframe cube, sweep of light ---- */
+.emblem-cube {
+  position: absolute;
+  inset: 0;
+  width: 112px;
+  height: 112px;
+  transform-style: preserve-3d;
+  animation: cubeTurn 30s linear infinite;
+  pointer-events: none;
+  opacity: 0.75;
+}
+.emblem-cube span {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(244, 217, 140, 0.32);
+  box-shadow: inset 0 0 16px rgba(244, 217, 140, 0.07);
+}
+.emblem-cube span:nth-child(1) { transform: translateZ(56px); }
+.emblem-cube span:nth-child(2) { transform: rotateY(180deg) translateZ(56px); }
+.emblem-cube span:nth-child(3) { transform: rotateY(90deg) translateZ(56px); }
+.emblem-cube span:nth-child(4) { transform: rotateY(-90deg) translateZ(56px); }
+.emblem-cube span:nth-child(5) { transform: rotateX(90deg) translateZ(56px); }
+.emblem-cube span:nth-child(6) { transform: rotateX(-90deg) translateZ(56px); }
+@keyframes cubeTurn {
+  from { transform: rotateX(-14deg) rotateY(0deg); }
+  to { transform: rotateX(-14deg) rotateY(360deg); }
+}
+
+.login-emblem::after {
+  content: "";
+  position: absolute;
+  inset: -60% -140%;
+  background: linear-gradient(104deg, transparent 42%, rgba(255, 255, 255, 0.9) 50%, transparent 58%);
+  transform: translateX(-70%) rotate(6deg);
+  animation: emblemSweep 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes emblemSweep {
+  0%, 62% { transform: translateX(-70%) rotate(6deg); }
+  88%, 100% { transform: translateX(70%) rotate(6deg); }
+}
+
+.mh-login .login-brand h1 {
+  background-image: linear-gradient(100deg, #ffffff 28%, #ffe6b3 46%, #ffffff 64%);
+  background-size: 230% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: headingSheen 10s ease-in-out infinite;
+}
+@keyframes headingSheen {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* ---- step flip and hand-off ---- */
+.card-step {
+  animation: stepFlip 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-style: preserve-3d;
+}
+@keyframes stepFlip {
+  from { opacity: 0; transform: perspective(900px) rotateY(-68deg) translateZ(-40px); }
+  to { opacity: 1; transform: none; }
+}
+.login-scene.is-leaving .login-card {
+  animation: cardFly 0.44s cubic-bezier(0.5, 0, 0.9, 0.4) forwards;
+}
+@keyframes cardFly {
+  to {
+    opacity: 0;
+    transform: perspective(1200px) rotateY(-42deg) translate3d(-90px, -18px, -180px) scale(0.8);
+  }
+}
+.login-scene.is-leaving .login-brand {
+  animation: brandDim 0.44s ease forwards;
+}
+@keyframes brandDim {
+  to { opacity: 0.25; translate: -30px 0; }
+}
+
+/* ---- magnetic buttons and fields that lift ---- */
+[data-magnetic] {
+  transition: transform 130ms ease-out, box-shadow 130ms ease-out;
+  will-change: transform;
+}
+.mh-login .login-card form .field { transition: transform 190ms ease-out; }
+.mh-login .login-card form .field:focus-within { transform: translateY(-2px); }
+.mh-login .input:focus {
+  box-shadow: 0 0 0 3px rgba(11, 37, 69, 0.12), 0 10px 24px rgba(11, 37, 69, 0.08);
+}
+
+/* ---- the flag line becomes a wave ---- */
+.mh-flag-line span {
+  background-size: 240% 100%;
+  animation: flagWave 7s ease-in-out infinite;
+}
+.mh-flag-line span:nth-child(1) { background-image: linear-gradient(100deg, #ff9933, #ffc98f, #ff9933); }
+.mh-flag-line span:nth-child(2) { background-image: linear-gradient(100deg, #ffffff, #eef4ff, #ffffff); animation-delay: 0.35s; }
+.mh-flag-line span:nth-child(3) { background-image: linear-gradient(100deg, #138808, #6fd85e, #138808); animation-delay: 0.7s; }
+@keyframes flagWave {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* ===================================================== portal: motion set */
+/* ---- staggered page entrance ---- */
+@keyframes riseIn {
+  from { opacity: 0; translate: 0 16px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .main .page-head { animation: riseIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .main .stat { animation: riseIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .main .stat:nth-child(2) { animation-delay: 0.05s; }
+  .main .stat:nth-child(3) { animation-delay: 0.1s; }
+  .main .stat:nth-child(4) { animation-delay: 0.15s; }
+  .main .stat:nth-child(5) { animation-delay: 0.2s; }
+  .main .card { animation: riseIn 0.52s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 0.06s; }
+  .main .grid-2 .card:nth-child(2) { animation-delay: 0.12s; }
+  .main .grid-2 .card:nth-child(3) { animation-delay: 0.18s; }
+  .main .grid-2 .card:nth-child(4) { animation-delay: 0.24s; }
+  .main .filter-bar { animation: riseIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 0.03s; }
+}
+
+/* ---- stat cards lean with the pointer (MotionLayer) ---- */
+[data-tilt] {
+  transition: transform 220ms ease-out, box-shadow 220ms ease-out;
+  transform-style: preserve-3d;
+}
+[data-tilt]:hover { box-shadow: 0 16px 34px rgba(15, 35, 60, 0.14); }
+
+/* ---- sidebar items press in and out ---- */
+.nav-link {
+  transition: transform 170ms ease, background 170ms ease, color 170ms ease, box-shadow 170ms ease;
+  transform-style: preserve-3d;
+}
+.nav-link:hover {
+  transform: perspective(620px) translate3d(3px, 0, 8px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+}
+.nav-link:active {
+  transform: perspective(620px) translate3d(1px, 1px, 0) scale(0.988);
+  box-shadow: none;
+}
+.nav-link.active { box-shadow: inset 2px 0 0 #ff9933; }
+.nav-link > svg { transition: transform 200ms ease; }
+.nav-link:hover > svg { transform: translateZ(6px) scale(1.09); }
+
+/* ---- report bars grow in ---- */
+@keyframes barGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spread-fill {
+    transform-origin: left center;
+    animation: barGrow 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .spread-row:nth-child(2) .spread-fill { animation-delay: 0.05s; }
+  .spread-row:nth-child(3) .spread-fill { animation-delay: 0.1s; }
+  .spread-row:nth-child(4) .spread-fill { animation-delay: 0.15s; }
+  .spread-row:nth-child(5) .spread-fill { animation-delay: 0.2s; }
+  .spread-row:nth-child(6) .spread-fill { animation-delay: 0.25s; }
+  .spread-row:nth-child(7) .spread-fill { animation-delay: 0.3s; }
+  .spread-row:nth-child(n + 8) .spread-fill { animation-delay: 0.35s; }
+}
+
+/* ---- table rows lift on hover ---- */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  table.data tbody tr {
+    transition: transform 170ms ease, background 170ms ease, box-shadow 170ms ease;
+  }
+  table.data tbody tr:hover {
+    transform: translateX(2px);
+    box-shadow: -2px 0 0 0 var(--navy-700);
+  }
+}
+
+/* ---- quiet exits for the new motion ---- */
+@media (prefers-reduced-motion: reduce) {
+  .depth-grid,
+  .depth-orb,
+  .depth-panel,
+  .emblem-cube,
+  .login-emblem::after,
+  .mh-login .login-brand h1,
+  .mh-flag-line span,
+  .card-step,
+  .login-scene.is-leaving .login-card,
+  .login-scene.is-leaving .login-brand,
+  .main .page-head,
+  .main .stat,
+  .main .card,
+  .main .filter-bar,
+  .spread-fill {
+    animation: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .mh-login .login-brand h1 { color: #fff; background-image: none; -webkit-text-fill-color: currentColor; }
+  .main .page-head, .main .stat, .main .card, .main .filter-bar { opacity: 1; }
+  [data-magnetic], .nav-link, [data-tilt], table.data tbody tr { transition: none !important; }
+  .nav-link:hover, .nav-link:active, table.data tbody tr:hover { transform: none !important; }
+}
