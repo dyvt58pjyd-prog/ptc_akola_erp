@@ -208,8 +208,7 @@ key is present on the issuing machine. Do not copy the private key into a custom
 installation: it is the only thing that can mint a licence, and the developer
 console will report a missing signing key there instead of issuing one.
 
-Demo credentials on the sign-in screen appear **only in development**; a production
-build (`npm run build && npm start`) never shows them.
+The sign-in screen shows no demo accounts. The installation has one sign-in only.
 
 ## Web, Windows and macOS — one live database
 
@@ -354,15 +353,16 @@ medical, clerical staff and cadets — is created from inside the application on
 
 | Username | Password | Role |
 | --- | --- | --- |
-| `admin` | `Admin@PTC` | Administrative Officer — admissions, establishment, access control |
+| `admin` | `Admin@1234` | Administrative Officer — admissions, establishment, access control |
 
-Change that password on the first sign-in (`Access control → Accounts`, or the account's own record).
+Change that password from `Access control → Accounts`, or from the account's own record.
 If a database already holds data, `npm run db:fresh` clears every operational table (cadets, staff,
 batches, registers, stores, hostel, vehicles, notices, audit trail, accounts), keeps the licence and
 institution settings, and provisions the `admin` seat again.
 
-`npm run db:seed` still loads the full demonstration dataset (nine staff logins, batches, 70-odd
-cadets) for development and training; never run it against a live installation.
+`npm run db:seed` still loads the demonstration dataset (batches, 70-odd cadets, registers) for
+development and training, but it creates no sign-ins other than `admin`; never run it against a live
+installation.
 
 ### Trainee sign-ins
 
@@ -452,7 +452,7 @@ own work and its own figures.
 
 ## Security notes before production
 
-1. Rotate `SESSION_SECRET` and every demo password.
+1. Rotate `SESSION_SECRET` and the administrator password.
 2. Move to PostgreSQL and enable encrypted connections.
 3. Serve over HTTPS so the `secure` session cookie flag applies.
 4. Photographs and documents are stored in the database and served through `/api/photo/<id>` and the

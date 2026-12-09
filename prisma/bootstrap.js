@@ -3,18 +3,18 @@
  * First-run bootstrap for a real installation.
  *
  * Creates only what the application needs to start: the permission catalogue,
- * system roles, departments and the vendor's developer account. It deliberately
+ * system roles, departments and the one administrator sign-in. It deliberately
  * does not create demo staff, trainees, passwords, attendance or registers.
  *
  *   node prisma/bootstrap.js
  *
  * Idempotent: safe to run on every start.
  */
-const { prisma, seedCatalogue, seedDeveloper } = require("./seed.js");
+const { prisma, seedCatalogue, seedUsers } = require("./seed.js");
 
 async function main() {
   await seedCatalogue();
-  await seedDeveloper();
+  await seedUsers();
 
   const existing = await prisma.auditLog.findFirst({
     where: { action: "INSTALLATION_INITIALISED" },
@@ -27,12 +27,12 @@ async function main() {
         capability: "settings.manage",
         action: "INSTALLATION_INITIALISED",
         entityType: "System",
-        summary: "Installation initialised: catalogue, roles, departments and the developer account",
+        summary: "Installation initialised: catalogue, roles, departments and the administrator account",
       },
     });
   }
 
-  console.log("Installation ready (catalogue + developer account; no demo data).");
+  console.log("Installation ready (catalogue + administrator account; no demo data).");
 }
 
 main()

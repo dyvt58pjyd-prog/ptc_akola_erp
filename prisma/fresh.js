@@ -18,7 +18,7 @@ const prisma = new PrismaClient();
 
 const ADMIN = {
   username: "admin",
-  password: "Admin@PTC",
+  password: "Admin@1234",
   fullName: "Administrative Officer",
   email: "admin@ptcakola.gov.in",
 };
@@ -123,7 +123,7 @@ async function seedAdministrativeOfficer() {
       fullName: ADMIN.fullName,
       email: ADMIN.email,
       isActive: true,
-      mustChangePassword: true,
+      mustChangePassword: false,
       roles: {
         create: { roleId: role.id, scope: "INSTITUTION", departmentId: department?.id ?? null },
       },
@@ -140,7 +140,7 @@ async function seedAdministrativeOfficer() {
     },
   });
 
-  console.log(`✓ account: ${ADMIN.username} (Administrative Officer) — change the password after the first sign-in`);
+  console.log(`✓ account: ${ADMIN.username} (Administrative Officer)`);
 }
 
 async function main() {

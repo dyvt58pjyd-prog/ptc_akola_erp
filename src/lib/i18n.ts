@@ -114,7 +114,6 @@ const MR: Record<string, string> = {
   "Fill the public enrolment form to apply. Your batch-chest username and mobile-number password are generated the moment you submit it.":
     "अर्जासाठी सार्वजनिक नोंदणी फॉर्म भरा. अर्ज सादर केल्याक्षणी तुमचे बॅच-छाती क्रमांकाचे वापरकर्तानाव आणि मोबाईल क्रमांकाचा पासवर्ड तयार होतो.",
   "Open enrolment form / नोंदणी फॉर्म": "नोंदणी फॉर्म उघडा",
-  "Demo accounts — one per role": "चाचणी खाती — प्रत्येक भूमिकेसाठी एक",
   Username: "वापरकर्तानाव",
   Password: "पासवर्ड",
   "e.g. principal or admission number": "उदा. principal किंवा प्रवेश क्रमांक",

@@ -62,16 +62,10 @@ async function seedUsers() {
   const departments = await prisma.department.findMany();
   const deptId = (code) => departments.find((department) => department.code === code)?.id ?? null;
 
+  // The installation has one sign-in. Every other seat is created from inside
+  // the application once this officer is in.
   const accounts = [
-    { username: "principal", fullName: "Shri. R. D. Patil", email: "principal@ptcakola.gov.in", password: "Principal@2026", role: "PRINCIPAL", scope: "INSTITUTION", dept: "ADMIN" },
-    { username: "viceprincipal", fullName: "Smt. S. A. Kulkarni", email: "viceprincipal@ptcakola.gov.in", password: "VicePrincipal@2026", role: "VICE_PRINCIPAL", scope: "INSTITUTION", dept: "ADMIN" },
-    { username: "admin", fullName: "Shri. S. M. Deshmukh", email: "admin@ptcakola.gov.in", password: "Admin@2026", role: "ADMIN_OFFICER", scope: "INSTITUTION", dept: "ADMIN" },
-    { username: "trainer", fullName: "Shri. A. B. Shaikh", email: "trainer@ptcakola.gov.in", password: "Trainer@2026", role: "TRAINER", scope: "BATCH", dept: "DRILL" },
-    { username: "warden", fullName: "Shri. K. S. Ingle", email: "warden@ptcakola.gov.in", password: "Warden@2026", role: "HOSTEL_WARDEN", scope: "DEPARTMENT", dept: "HOSTEL" },
-    { username: "store", fullName: "Shri. N. T. Bhosale", email: "stores@ptcakola.gov.in", password: "Store@2026", role: "QUARTERMASTER", scope: "DEPARTMENT", dept: "STORES" },
-    { username: "medical", fullName: "Dr. Smt. P. A. Kulkarni", email: "medical@ptcakola.gov.in", password: "Medical@2026", role: "MEDICAL_OFFICER", scope: "INSTITUTION", dept: "MEDICAL" },
-    { username: "clerk", fullName: "Shri. V. G. Tayade", email: "records@ptcakola.gov.in", password: "Clerk@2026", role: "CLERK", scope: "DEPARTMENT", dept: "ADMIN" },
-    { username: "auditor", fullName: "Audit Cell", email: "audit@ptcakola.gov.in", password: "Auditor@2026", role: "AUDITOR", scope: "INSTITUTION", dept: null },
+    { username: "admin", fullName: "Administrative Officer", email: "admin@ptcakola.gov.in", password: "Admin@1234", role: "ADMIN_OFFICER", scope: "INSTITUTION", dept: "ADMIN" },
   ];
 
   const users = {};
@@ -102,7 +96,7 @@ async function seedUsers() {
       });
     }
   }
-  console.log(`✓ ${accounts.length} demo accounts`);
+  console.log("✓ account: admin (Administrative Officer)");
   return users;
 }
 
@@ -927,52 +921,11 @@ async function seedEnrollments() {
   console.log("✓ 1 pending and 1 rejected enrolment application");
 }
 
-/**
- * The vendor's own account. It is not demo data: it exists in every installation
- * and is the only login that opens /developer (licence issuing + settings).
- * The password is set when the account is first created and is never printed.
- */
-async function seedDeveloper() {
-  const role = await prisma.role.findUnique({ where: { code: "DEVELOPER" } });
-  if (!role) {
-    console.warn("! DEVELOPER role missing — catalogue not seeded");
-    return;
-  }
-
-  const username = "anurag.bawaskar";
-  const existing = await prisma.user.findUnique({ where: { username } });
-  const user = existing
-    ? await prisma.user.update({
-        where: { id: existing.id },
-        data: { fullName: "Anurag Bawaskar", isActive: true },
-      })
-    : await prisma.user.create({
-        data: {
-          username,
-          fullName: "Anurag Bawaskar",
-          passwordHash: await bcrypt.hash("Anurag@268724", 10),
-        },
-      });
-
-  await prisma.userRole.upsert({
-    where: { userId_roleId: { userId: user.id, roleId: role.id } },
-    update: { scope: "GLOBAL", departmentId: null },
-    create: { userId: user.id, roleId: role.id, scope: "GLOBAL", departmentId: null },
-  });
-  console.log(
-    existing
-      ? "✓ developer account present (console + licence issuing)"
-      : "✓ developer account created (console + licence issuing)"
-  );
-}
-
 async function main() {
   await seedCatalogue();
   await seedUsers();
-  await seedDeveloper();
   const { batches } = await seedTraining();
   await seedTrainees(batches);
-  await seedTraineeLogins();
   await seedStaff();
   await seedAttendance();
   await seedLeaves();
@@ -1030,9 +983,10 @@ async function seedStaffInvite() {
   console.log("✓ staff registration link: /staff/register?token=" + token);
 }
 
-// The catalogue and developer seed are reused by prisma/bootstrap.js for a real
-// installation (no demo staff, trainees or attendance).
-module.exports = { prisma, seedCatalogue, seedDeveloper };
+// The catalogue and the single administrator account are reused by
+// prisma/bootstrap.js for a real installation (no demo staff, trainees or
+// attendance).
+module.exports = { prisma, seedCatalogue, seedUsers };
 
 if (require.main === module) {
   main()
