@@ -4,7 +4,6 @@ import Link from "next/link";
 import LoginForm from "@/components/LoginForm";
 import LocaleSwitcher from "@/components/LocaleSwitcher";
 import LoginClock from "@/components/LoginClock";
-import LoginScene from "@/components/LoginScene";
 import { getCurrentUser, isDeveloper, PERMISSIONS, ROLES } from "@/lib/auth";
 import { getLocale, phrase } from "@/lib/i18n";
 import { getSettings } from "@/lib/settings";
@@ -25,7 +24,7 @@ export default async function LoginPage({
   const mr = locale === "mr";
 
   return (
-    <LoginScene>
+    <div className="login-shell mh-login">
       <div className="mh-flag-line" aria-hidden="true">
         <span />
         <span />
@@ -34,26 +33,17 @@ export default async function LoginPage({
 
       <section className="login-brand">
         <div className="login-top">
-          <div className="emblem-stage">
-            {/* Three orbits in the flag's colours, turning in three planes. */}
-            <div className="emblem-rings" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className="emblem-glow" aria-hidden="true" />
-            <div
-              className="login-emblem"
-              style={{ width: 112, height: 112, overflow: "hidden", background: "#fff" }}
-            >
-              <img
-                src="/emblem.webp"
-                alt="Maharashtra Police Training Directorate emblem"
-                width={112}
-                height={112}
-                style={{ width: "100%", height: "100%", maxWidth: 112, maxHeight: 112, objectFit: "contain", display: "block" }}
-              />
-            </div>
+          <div
+            className="login-emblem"
+            style={{ width: 112, height: 112, overflow: "hidden", background: "#fff" }}
+          >
+            <img
+              src="/emblem.webp"
+              alt="Maharashtra Police Training Directorate emblem"
+              width={112}
+              height={112}
+              style={{ width: "100%", height: "100%", maxWidth: 112, maxHeight: 112, objectFit: "contain", display: "block" }}
+            />
           </div>
           <LocaleSwitcher locale={locale} />
         </div>
@@ -241,6 +231,6 @@ export default async function LoginPage({
           {mr ? "© 2026 पोलीस प्रशिक्षण केंद्र, अकोला" : "© 2026 Police Training Centre, Akola"} · Maharashtra Police
         </p>
       </section>
-    </LoginScene>
+    </div>
   );
 }
