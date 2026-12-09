@@ -5,7 +5,6 @@ import LoginForm from "@/components/LoginForm";
 import LocaleSwitcher from "@/components/LocaleSwitcher";
 import LoginClock from "@/components/LoginClock";
 import LoginScene from "@/components/LoginScene";
-import StarField from "@/components/StarField";
 import { getCurrentUser, isDeveloper, PERMISSIONS, ROLES } from "@/lib/auth";
 import { getLocale, phrase } from "@/lib/i18n";
 import { getSettings } from "@/lib/settings";
@@ -38,15 +37,6 @@ export default async function LoginPage({
           <div className="emblem-stage">
             {/* Three orbits in the flag's colours, turning in three planes. */}
             <div className="emblem-rings" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-            {/* A wireframe cube turning behind the crest: six gold edges. */}
-            <div className="emblem-cube" aria-hidden="true">
-              <span />
-              <span />
-              <span />
               <span />
               <span />
               <span />
@@ -115,15 +105,6 @@ export default async function LoginPage({
       </section>
 
       <section className="login-form-side">
-        {/* Depth behind the card: a grid floor, two lights and two panels. */}
-        <div className="login-depth" aria-hidden="true">
-          <span className="depth-grid" />
-          <span className="depth-orb depth-orb-a" />
-          <span className="depth-orb depth-orb-b" />
-          <span className="depth-panel depth-panel-a" />
-          <span className="depth-panel depth-panel-b" />
-        </div>
-        <StarField />
         <div className="login-card">
           <div className="login-card-head">
             <span className="login-secure">

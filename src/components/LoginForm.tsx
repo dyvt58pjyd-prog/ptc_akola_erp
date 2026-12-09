@@ -47,19 +47,9 @@ export default function LoginForm({
   // Set once the password has been accepted and the account expects a code.
   const [ticket, setTicket] = useState<string | null>(null);
 
-  // A short hand-off: the card turns away before the portal appears. Readers
-  // who asked for reduced motion go straight through, with no pause.
   const finish = (redirectTo: string) => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      router.replace(redirectTo);
-      router.refresh();
-      return;
-    }
-    document.querySelector(".login-scene")?.classList.add("is-leaving");
-    window.setTimeout(() => {
-      router.replace(redirectTo);
-      router.refresh();
-    }, 430);
+    router.replace(redirectTo);
+    router.refresh();
   };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -103,8 +93,6 @@ export default function LoginForm({
   if (ticket !== null) {
     return (
       <form onSubmit={handleTotp}>
-        {/* The key changes the face, so the flip replays on the switch. */}
-        <div className="card-step" key="code">
         {error && (
           <div className="alert alert-error">
             <AlertTriangle size={16} /> {error}
@@ -130,7 +118,7 @@ export default function LoginForm({
             style={{ letterSpacing: "0.35em", fontSize: "1.2rem", fontWeight: 700 }}
           />
         </div>
-        <button type="submit" className="btn btn-primary btn-block btn-lg" data-magnetic disabled={pending}>
+        <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={pending}>
           <KeyRound size={16} /> {pending ? "Checking…" : "Verify and sign in"}
         </button>
         <p className="tiny muted" style={{ marginTop: "0.6rem", textAlign: "center" }}>
@@ -146,14 +134,12 @@ export default function LoginForm({
             Start again
           </button>
         </p>
-        </div>
       </form>
     );
   }
 
   return (
     <form onSubmit={handleSubmit}>
-      <div className="card-step" key="password">
       {error && (
         <div className="alert alert-error">
           <AlertTriangle size={16} /> {error}
@@ -240,10 +226,9 @@ export default function LoginForm({
         </a>
       </div>
 
-      <button type="submit" className="btn btn-primary btn-block btn-lg" data-magnetic disabled={pending}>
+      <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={pending}>
         <LogIn size={16} /> {pending ? signingInLabel : signInLabel}
       </button>
-      </div>
     </form>
   );
 }

@@ -10,7 +10,6 @@ import PortalNav, { type NavItem } from "@/components/PortalNav";
 import MobileNav, { NavClose } from "@/components/MobileNav";
 import LocaleSwitcher from "@/components/LocaleSwitcher";
 import RealtimeSync from "@/components/RealtimeSync";
-import MotionLayer from "@/components/MotionLayer";
 import { bilingual, getLocale, phrase } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
@@ -119,7 +118,6 @@ export default async function PortalLayout({ children }: { children: React.React
   return (
     <div className="shell">
       <RealtimeSync />
-      <MotionLayer />
       <MobileNav
         title="PTC Akola ERP"
         subtitle={phrase(locale, "Training & Administration")}

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Download, Search } from "lucide-react";
-import CountUp from "@/components/CountUp";
 import { bilingual, getLocale, phrase } from "@/lib/i18n";
 
 export async function PageHeader({
@@ -54,10 +53,10 @@ export async function Stat({
   const locale = await getLocale();
 
   return (
-    <div className={`stat tone-${tone}`} data-tilt>
+    <div className={`stat tone-${tone}`}>
       {icon && <span className="stat-icon">{icon}</span>}
       <div>
-        <strong>{typeof value === "number" ? <CountUp value={value} /> : value}</strong>
+        <strong>{value}</strong>
         <span className="label">{phrase(locale, label)}</span>
         {hint && <span className="hint">{phrase(locale, hint)}</span>}
       </div>

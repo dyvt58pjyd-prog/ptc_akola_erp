@@ -41,31 +41,12 @@ export default function LoginScene({ children }: { children: React.ReactNode }) 
       if (!rect.width || !rect.height) return;
       x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1));
       y = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1));
-      magnetize(event.clientX, event.clientY);
       schedule();
-    };
-
-    // Buttons marked `data-magnetic` lean towards the pointer, a few pixels at
-    // most, and are let go the moment it leaves their neighbourhood.
-    const magnetize = (pointerX: number, pointerY: number) => {
-      for (const target of node.querySelectorAll<HTMLElement>("[data-magnetic]")) {
-        const box = target.getBoundingClientRect();
-        if (!box.width || !box.height) continue;
-        const dx = pointerX - (box.left + box.width / 2);
-        const dy = pointerY - (box.top + box.height / 2);
-        const near = Math.abs(dx) < box.width * 0.9 && Math.abs(dy) < box.height * 2.2;
-        target.style.transform = near
-          ? `translate3d(${(dx / box.width) * 7}px, ${(dy / box.height) * 5}px, 0)`
-          : "";
-      }
     };
 
     const onLeave = () => {
       x = 0;
       y = 0;
-      for (const target of node.querySelectorAll<HTMLElement>("[data-magnetic]")) {
-        target.style.transform = "";
-      }
       schedule();
     };
 
